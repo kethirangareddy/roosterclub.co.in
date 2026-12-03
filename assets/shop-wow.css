@@ -1,0 +1,52 @@
+/* "Wow" layer (3 Dec 2026) — goes with /assets/shop-wow.js. */
+
+/* picture morph between pages */
+::view-transition-group(rc-hero-pic){animation-duration:650ms;animation-timing-function:cubic-bezier(.23,1,.32,1);border-radius:28px;overflow:hidden}
+::view-transition-old(root),::view-transition-new(root){animation-duration:420ms}
+::view-transition-image-pair(rc-hero-pic){isolation:auto}
+
+/* 3D tilt + glare */
+.pcard .pimg,.x-timg,.x-fit,.x-gcard,.x-tile{transform-style:preserve-3d;will-change:transform}
+.pcard .pimg.tilt,.x-timg.tilt,.x-fit.tilt,.x-gcard.tilt,.x-tile.tilt{transition:transform 80ms linear,box-shadow 300ms ease!important;
+  box-shadow:0 40px 60px -34px rgba(120,60,0,.55)}
+.x-timg:before,.x-fit:after,.x-gcard:after,.x-tile:after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity 300ms ease;
+  background:radial-gradient(420px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.45),transparent 45%)}
+.pcard .pimg.tilt:before,.x-timg.tilt:before,.x-fit.tilt:after,.x-gcard.tilt:after,.x-tile.tilt:after{opacity:1;background-position:0 0}
+.pcard .pimg.tilt:before{background:radial-gradient(360px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.5),transparent 45%)!important}
+
+/* hero sparkles */
+.x-sparks{position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen}
+.x-hero .x-mega,.x-hero .x-row{position:relative;z-index:2}
+
+/* second marquee, opposite direction */
+.x-marquee.rev{background:#FFD25E;color:#3A1F0B;border:0}
+.x-marquee.rev .x-track{animation-direction:reverse;animation-duration:52s}
+.x-marquee.rev .x-track span{font-size:16px;padding:10px 0}
+.x-marquee.rev .x-track span:after{background:#2F7A3E}
+
+/* wavy edges between colour bands */
+.x-feature.solo,.x-deliver,.x-app{position:relative}
+.x-feature.solo:before,.x-deliver:before,.x-app:after{content:"";position:absolute;left:0;right:0;height:46px;pointer-events:none;z-index:1;
+  background:#FFF9EF;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 46' preserveAspectRatio='none'><path d='M0 0h1440v18c-120 18-240 28-360 18S840 6 720 14 480 40 360 38 120 14 0 22z'/></svg>") 0 0/100% 100% no-repeat;
+          mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 46' preserveAspectRatio='none'><path d='M0 0h1440v18c-120 18-240 28-360 18S840 6 720 14 480 40 360 38 120 14 0 22z'/></svg>") 0 0/100% 100% no-repeat}
+.x-feature.solo:before,.x-deliver:before{top:-1px}
+.x-app:after{top:-1px}
+.x-deliver:before{background:#FFF9EF}
+
+/* refined details */
+.x-head h2{background:linear-gradient(90deg,#3A1F0B,#7A3E10 60%,#3A1F0B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.x-deliver .x-head h2{background:none;color:#12324A}
+.x-tabs a.on{box-shadow:0 8px 18px -10px rgba(47,122,62,.9)}
+.x-btn{position:relative;overflow:hidden}
+.x-btn:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:wowBtn 4.5s 2s ease-in-out infinite}
+@keyframes wowBtn{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+
+@media (prefers-reduced-motion:reduce){
+  .x-marquee.rev .x-track,.x-btn:after{animation:none}
+  .x-sparks{display:none}
+}
+@media (max-width:640px){
+  .x-feature.solo:before,.x-deliver:before,.x-app:after{height:24px}
+  .x-marquee.rev .x-track span{font-size:13px;padding:8px 0}
+}

@@ -1,0 +1,107 @@
+/* ===================== "Bright" colours (3 Dec 2026) =====================
+   Layer 5, loaded last. Sunny marigold + saffron + leaf green on cream instead of the dark espresso.
+   Delete this file + its <link> in shop/index.html to go back to the dark look. */
+:root{
+  --sun:#FFB627; --saffron:#FF8A3D; --leaf:#2F7A3E; --leaf-dk:#1F5A2D; --sky:#E8F4FF;
+  --au:#E8890C; --au-2:#FFD27A; --au-3:#B5620A;
+  --au-grad:linear-gradient(135deg,#FFD25E 0%,#FFB627 45%,#FF8A3D 100%);
+  --cta-grad:linear-gradient(135deg,#FF9F2E 0%,#F07A12 100%);
+  --cream-hi:#3A1F0B; --esp:#3A1F0B;
+}
+body{background:#FFF9EF}
+.announce{background:var(--leaf);color:#F1FFF3;border-bottom:0}
+.announce a{color:#FFE29A}
+header.site{background:rgba(255,249,239,.9)}
+.cart-link{background:var(--leaf)!important}
+.cart-count{background:#FFD25E;color:#3A1F0B}
+.x-progress i{background:linear-gradient(90deg,var(--leaf),var(--sun),var(--saffron))}
+
+/* intro */
+.x-intro{background:radial-gradient(600px 400px at 50% 60%,rgba(255,255,255,.6),transparent 70%),linear-gradient(160deg,#FFE6A8,#FFC260 60%,#FF9F4A);color:#3A1F0B}
+.x-intro span{color:var(--leaf-dk)}
+
+/* hero: sunrise */
+.x-hero{background:linear-gradient(170deg,#FFF6DE 0%,#FFE2A0 45%,#FFC56B 100%);color:#3A1F0B}
+.x-hero:after{opacity:.08}
+.x-glow{background:radial-gradient(900px 520px at 50% 115%,rgba(255,138,61,.35),transparent 65%),radial-gradient(600px 400px at 100% 0%,rgba(255,255,255,.7),transparent 70%)}
+.x-spot{background:radial-gradient(520px 420px at var(--mx,50%) var(--my,40%),rgba(255,255,255,.55),transparent 70%)}
+.x-mega .w1 .ch,.x-mega .w3 .ch{background:linear-gradient(180deg,#5A2E0E 0%,#3A1F0B 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.x-mega .w2{color:var(--leaf)!important}
+.x-copy>p:first-child{color:#5A3A1E}
+.x-facts{border-top-color:rgba(58,31,11,.18)}
+.x-facts>div+div{border-left-color:rgba(58,31,11,.14)}
+.x-facts dt{color:#3A1F0B}.x-facts dt small{color:var(--leaf)}
+.x-facts dd{color:#8A5A2B}
+.x-pic span{background:rgba(255,255,255,.88);color:#3A1F0B}
+.x-pic em{color:var(--leaf)}
+.x-pic:after{box-shadow:inset 0 0 0 1px rgba(232,137,12,.4)}
+.x-btn{background:var(--cta-grad);color:#fff;box-shadow:0 18px 40px -18px rgba(240,122,18,.9)}
+.x-btn:hover{box-shadow:0 24px 46px -18px rgba(240,122,18,1)}
+.x-btn.ghost{background:rgba(255,255,255,.6);color:#3A1F0B;box-shadow:inset 0 0 0 1.5px rgba(58,31,11,.25)}
+.x-btn.light{background:#fff;color:var(--leaf-dk)}
+
+/* marquee + tabs */
+.x-marquee{background:var(--leaf);color:#FFF6DE;border-color:var(--leaf-dk)}
+.x-track span:after{background:#FFD25E}
+.x-tabs a.on,.x-filter button.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.x-filter button.on small{color:#FFE29A}
+
+/* headings */
+.x-head h2{color:#3A1F0B}
+.x-sec>.wrap>.x-head,.x-grow .x-head{border-bottom-color:rgba(58,31,11,.2)}
+.x-soon{color:var(--leaf-dk);border-color:rgba(47,122,62,.45);background:#F1FAF2}
+
+/* T-shirt + product cards */
+.x-timg{background:#FFF1D6}
+.pimg{background:linear-gradient(165deg,#FFFDF7,#FFF0D2)}
+.x-sec .pmore li:before{background:var(--leaf)}
+.ptag.soft{color:var(--leaf-dk)}
+
+/* fit panels: three happy colours */
+.x-fit{color:#3A1F0B;box-shadow:inset 0 0 0 1px rgba(232,137,12,.3);
+  background:radial-gradient(360px 260px at var(--tx,80%) var(--ty,0%),rgba(255,255,255,.8),transparent 70%),linear-gradient(165deg,#FFF3CF,#FFD98A)}
+.x-fit.f-oversized{background:radial-gradient(360px 260px at var(--tx,80%) var(--ty,0%),rgba(255,255,255,.8),transparent 70%),linear-gradient(165deg,#FFE6D2,#FFB98A)}
+.x-fit.f-acid_oversized{background:radial-gradient(360px 260px at var(--tx,80%) var(--ty,0%),rgba(255,255,255,.8),transparent 70%),linear-gradient(165deg,#E6F5E4,#A9D9A5)}
+.x-fit-gsm b{-webkit-text-stroke:1.5px #3A1F0B}
+.x-fit-gsm small,.x-fit em{color:var(--leaf-dk)}
+.x-fit-name{color:#3A1F0B}.x-fit-line{color:#5A3A1E}
+.x-fit-meta{color:#7A5232;border-top-color:rgba(58,31,11,.15)}
+.x-fit-meta span:first-child{color:#3A1F0B}.x-fit-meta small{color:#7A5232}
+.x-fit .x-dots i{box-shadow:0 0 0 1.5px rgba(58,31,11,.2)}
+@media (hover:hover){.x-fit:hover{box-shadow:inset 0 0 0 1.5px var(--leaf),0 40px 70px -40px rgba(120,60,0,.5)}}
+.x-spec li{background:#fff;border-color:rgba(47,122,62,.35)}
+
+/* story: leafy green */
+.x-feature.solo{background:radial-gradient(800px 460px at 90% 0%,rgba(255,210,94,.28),transparent 70%),linear-gradient(160deg,#2F7A3E,#1F5A2D)}
+.x-feature.solo .x-ftxt h2{color:#FFF6DE}
+.x-feature.solo .x-ftxt h2 i{color:#FFD25E}
+.x-read .wd{color:rgba(255,246,222,.3)}.x-read .wd.lit{color:#FFF6DE}
+.x-feature.solo .x-ftxt ul{border-top-color:rgba(255,246,222,.3)}
+.x-feature.solo .x-ftxt li+li{border-left-color:rgba(255,246,222,.2)}
+.x-feature.solo .x-ftxt li b{color:#fff}.x-feature.solo .x-ftxt li span{color:#CDE8CF}
+.x-feature .x-btn{background:#FFD25E;color:#3A1F0B}
+
+/* category tiles */
+.x-tile{background:linear-gradient(160deg,#FFFBF0,#FFE7B5)}
+.x-tile.t0{background:radial-gradient(500px 360px at 70% 30%,#fff,transparent 70%),linear-gradient(160deg,#FFF0C8,#FFCF73)}
+.x-tile em{color:var(--leaf-dk)}
+
+/* delivery: sky */
+.x-deliver{background:radial-gradient(700px 420px at 10% 0%,rgba(255,255,255,.8),transparent 70%),linear-gradient(170deg,#E8F4FF,#CFE7FB);color:#1E3A52}
+.x-deliver .x-head h2{color:#12324A}.x-deliver .x-head h2 i{color:var(--saffron)}
+.x-deliver .x-sub,.x-line span{color:#3E5D75}
+.x-line b{color:#12324A}
+.x-line:before{background:rgba(18,50,74,.2)}
+.x-line:after{background:linear-gradient(90deg,var(--leaf),var(--sun),var(--saffron))}
+.x-line li:before{background:#fff;color:#12324A;box-shadow:0 0 0 6px #DCEDFC}
+.x-line.in li:before{background:var(--sun);color:#3A1F0B}
+.x-facts2{background:rgba(18,50,74,.12);border-color:rgba(18,50,74,.12)}
+.x-facts2>div{background:#fff}
+.x-facts2 small{color:var(--leaf)}.x-facts2 b{color:#12324A}.x-facts2 span{color:#4E6B82}.x-facts2 a{color:var(--leaf-dk)}
+
+/* app band + footer */
+.x-app{background:linear-gradient(135deg,#FFB627,#FF8A3D);color:#3A1F0B}
+.x-app:before{background:radial-gradient(700px 400px at 90% 120%,rgba(255,255,255,.4),transparent 70%)}
+.x-app h2{color:#3A1F0B}.x-app p{color:#5A2E0E}
+footer.site{background:#1F5A2D;color:#D7EDD9;border-top:0}
+footer.site h4{color:#FFD25E}footer.site a{color:#F1FFF3}

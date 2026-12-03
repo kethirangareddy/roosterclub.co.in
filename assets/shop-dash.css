@@ -1,0 +1,185 @@
+/* ===================== Shop home 6.0 — "Dash" pass (3 Dec 2026) =====================
+   Layer 3, loaded after shop-home.css. Same espresso + gold campaign world, turned up:
+   solid mega type with one reveal moment, shoppable hero photos, sticky section tabs,
+   no eyebrow labels, a typographic story, a connected steps line, and press/hover/focus
+   details on everything you can tap. Delete this file + its <link> to undo. */
+:root{
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-io:cubic-bezier(.77,0,.175,1);
+  --cream-hi:#fff3dc;
+}
+
+/* ---------- browser surfaces ---------- */
+html{scrollbar-color:#b47a2a #f1e6d4}
+:focus-visible{outline:2.5px solid var(--au);outline-offset:3px;border-radius:6px}
+.price b,.x-tbody b,.x-pic em,.cart-count{font-variant-numeric:tabular-nums}
+
+/* ---------- press feedback on everything tappable ---------- */
+.btn,.x-btn,.x-arrows button,.x-tabs a,.x-tile,.pcard,.x-tcard,.x-pic,.cart-link,.wa-help{-webkit-tap-highlight-color:transparent}
+.btn,.x-btn{transition:transform 160ms var(--ease-out),box-shadow 300ms var(--ease-out),background-color 200ms ease}
+.btn:active,.x-btn:active,.cart-link:active,.wa-help:active{transform:scale(.97)!important}
+.x-arrows button{transition:transform 160ms var(--ease-out),background-color 200ms ease,color 200ms ease,border-color 200ms ease}
+.x-arrows button:active{transform:scale(.92)}
+.pcard:active .pimg,.x-tcard:active .x-timg,.x-tile:active{transform:scale(.985)!important;transition-duration:120ms}
+.pimg:after{transition:opacity 300ms var(--ease-out),transform 300ms var(--ease-out)}
+
+/* hover only on devices that really hover (no sticky hover on phones) */
+@media (hover:none){
+  .x-btn:hover,.btn:hover{transform:none}
+  .pcard:hover .pimg,.x-tile:hover{transform:none;box-shadow:inset 0 0 0 1px rgba(214,162,74,.22)}
+  .pcard:hover .pimg img,.x-tcard:hover .x-timg img,.x-tile:hover .x-tile-img img{transform:none}
+  .x-tcard:hover .x-timg.two img.alt{opacity:0}
+}
+
+/* ---------- no scattered scroll-in on every block: one authored moment only (the hero) ---------- */
+@supports (animation-timeline:view()){
+  .x-tcard,.x-tile,.x-how li,.x-head,.x-ftxt>*,.x-faq .faq,.pcard,.cat,.how li,.faqs .faq,.story,.appband,.shead{animation:none}
+}
+
+/* ---------- HERO ---------- */
+.x-hero{padding-top:clamp(18px,3vw,40px)}
+.x-mega .w1,.x-mega .w3{background:none;-webkit-text-fill-color:currentColor;color:var(--cream-hi);
+}
+.x-mega .w2{color:var(--au)}
+/* the one moment: each word rises out of its own mask */
+.x-mega span{animation:none;clip-path:inset(0 0 0 0);animation:xmask 1s var(--ease-out) both}
+.x-mega .w2{animation-delay:.12s}
+.x-mega .w3{animation-delay:.2s}
+@keyframes xmask{from{clip-path:inset(0 0 100% 0);transform:translateY(.35em);filter:blur(6px)}to{clip-path:inset(-20% -10% -20% -10%);transform:none;filter:none}}
+.x-copy{animation:xfade .8s .45s var(--ease-out) both}
+@keyframes xfade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.x-copy>p:first-child{font-size:clamp(17px,1.5vw,20px);color:#ead8b8}
+.x-from{letter-spacing:.2px}
+
+/* shoppable photos */
+.x-pics{gap:16px}
+.x-pic{position:relative;display:block;color:var(--cream-hi);border-radius:24px 24px 0 0;overflow:hidden;
+  animation:xpic 1s var(--ease-out) both;transition:transform 450ms var(--ease-out)}
+.x-pic:nth-child(1){animation-delay:.3s}.x-pic:nth-child(2){animation-delay:.38s}.x-pic:nth-child(3){animation-delay:.46s}.x-pic:nth-child(4){animation-delay:.54s}
+.x-pic:hover{text-decoration:none}
+.x-pics .x-pic img{display:block;width:100%;aspect-ratio:3/4.4!important;object-fit:cover;object-position:50% 0;border-radius:0;animation:none;
+  box-shadow:none;transition:transform 900ms var(--ease-out)}
+.x-pic:nth-child(2) img{aspect-ratio:3/4.9!important}
+.x-pic:nth-child(3) img{aspect-ratio:3/4.15!important}
+.x-pic:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(214,162,74,.35);pointer-events:none}
+.x-pic span{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:10px 12px;border-radius:14px;background:rgba(15,9,4,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  font-size:12.5px;line-height:1.25;transform:translateY(8px);opacity:.92;transition:transform 300ms var(--ease-out),opacity 300ms var(--ease-out)}
+.x-pic b{font-weight:700;min-width:0}
+.x-pic em{font-style:normal;font-weight:800;color:var(--au-2);white-space:nowrap}
+@media (hover:hover){
+  .x-pic:hover{transform:translateY(-10px)}
+  .x-pic:hover img{transform:scale(1.04)}
+  .x-pic:hover span{transform:none;opacity:1}
+}
+
+/* marquee: a touch slower, and pausable */
+.x-track{animation-duration:46s}
+.x-marquee:hover .x-track{animation-play-state:paused}
+
+/* ---------- STICKY SECTION TABS ---------- */
+.x-tabs{position:sticky;top:68px;z-index:30;background:rgba(251,246,239,.9);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);
+  border-bottom:1px solid rgba(214,162,74,.25)}
+.x-tabs-in{max-width:var(--maxw);margin:0 auto;padding:10px 20px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:relative}
+.x-tabs-in::-webkit-scrollbar{display:none}
+.x-tabs a{flex-shrink:0;padding:9px 16px;border-radius:999px;font-weight:700;font-size:14px;color:var(--ink-2);white-space:nowrap;
+  transition:background-color 200ms ease,color 200ms ease,transform 160ms var(--ease-out)}
+.x-tabs a:hover{text-decoration:none;background:rgba(214,162,74,.14);color:var(--esp)}
+.x-tabs a.on{background:var(--esp);color:var(--au-2)}
+.x-tabs a:active{transform:scale(.95)}
+.x-sec{scroll-margin-top:20px}
+
+/* ---------- SECTION HEADS (heading speaks alone, no eyebrow) ---------- */
+.x-head{align-items:flex-end}
+.x-head h2{text-wrap:balance;letter-spacing:-.035em}
+.x-sub{text-wrap:pretty}
+.x-soon{display:inline-block;margin-left:4px;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--au-3);
+  border:1px solid rgba(214,162,74,.55);border-radius:999px;padding:3px 10px;vertical-align:2px;white-space:nowrap}
+.x-sec>.wrap>.x-head{border-bottom:1.5px solid var(--esp);padding-bottom:22px}
+.x-sec>.wrap.x-faq>.x-head,.x-col .x-head{border-bottom:0;padding-bottom:0}
+
+/* ---------- COLLECTION RAIL ---------- */
+.x-timg{box-shadow:0 30px 60px -40px rgba(23,13,6,.7),inset 0 0 0 1px rgba(214,162,74,.2)}
+.x-timg img{transition:transform 1s var(--ease-out),opacity 450ms ease}
+.x-pick{transition:transform 400ms var(--ease-out)}
+@media (hover:none){.x-pick{transform:none;font-size:11.5px;padding:11px}}
+.x-tbody h3{font-size:22px}
+.x-dots i{transition:transform 200ms var(--ease-out)}
+@media (hover:hover){.x-tcard:hover .x-dots i{transform:scale(1.15)}}
+
+/* ---------- STORY: one big statement ---------- */
+.x-feature.solo{background:
+  radial-gradient(800px 460px at 90% 0%,rgba(214,162,74,.24),transparent 70%),
+  radial-gradient(600px 400px at 0% 100%,rgba(168,112,31,.16),transparent 70%),#0f0904;position:relative;overflow:hidden}
+.x-feature.solo .x-ftxt{padding:clamp(80px,10vw,140px) 20px}
+.x-feature.solo .x-ftxt h2{font-family:var(--mega);font-weight:400;text-transform:uppercase;letter-spacing:-.005em;line-height:.88;
+  font-size:clamp(56px,10vw,150px);color:var(--cream-hi);max-width:none;margin-bottom:34px;text-wrap:balance}
+.x-feature.solo .x-ftxt h2 i{display:inline;font-family:var(--display);font-style:italic;text-transform:none;font-weight:700;color:var(--au);
+  font-size:.62em;letter-spacing:-.02em;white-space:nowrap}
+.x-feature.solo .x-ftxt>p{font-size:clamp(17px,1.4vw,19px);max-width:60ch;color:#d3bf9d}
+.x-feature.solo .x-ftxt ul{background:none;border:0;border-radius:0;border-top:1px solid rgba(214,162,74,.35);gap:0;margin:48px 0 44px}
+.x-feature.solo .x-ftxt li{background:none;padding:24px 24px 0 0}
+.x-feature.solo .x-ftxt li+li{padding-left:24px;border-left:1px solid rgba(214,162,74,.22)}
+.x-feature.solo .x-ftxt li b{font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
+.x-feature.solo .x-ftxt li span{font-size:14px;color:#b39a76}
+
+/* ---------- BENTO ---------- */
+.x-tile{transition:transform 450ms var(--ease-out),box-shadow 450ms var(--ease-out)}
+.x-tile-img img{transition:transform 800ms var(--ease-out)}
+.x-tile em span{display:inline-block;transition:transform 300ms var(--ease-out)}
+.x-chip{display:none}
+
+/* ---------- PRODUCT CARDS ---------- */
+.pimg{transition:box-shadow 450ms var(--ease-out),transform 450ms var(--ease-out)}
+.pimg img{transition:opacity 400ms ease,transform 700ms var(--ease-out)}
+.pbody h3{text-wrap:balance}
+.ptag.soft{background:none;padding:0;color:var(--au-3);font-weight:800;font-size:12px;letter-spacing:.6px;text-transform:uppercase}
+
+/* ---------- HOW: a connected line, solid steps ---------- */
+.x-how{border-top:0;position:relative;counter-reset:h;gap:0}
+.x-how:before{content:"";position:absolute;left:28px;right:calc(33.33% - 28px);top:28px;height:2px;background:linear-gradient(90deg,var(--au),rgba(214,162,74,.25))}
+.x-how li,.x-how li+li{padding:0 30px 0 0;border-left:0}
+.x-how li:before{content:counter(h);position:relative;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;margin-bottom:22px;
+  font-family:var(--mega);font-size:26px;line-height:1;color:var(--au-2);-webkit-text-stroke:0;background:var(--esp);box-shadow:0 0 0 6px var(--cream)}
+.x-how b{font-size:28px;margin-bottom:6px}
+
+/* ---------- FAQ ---------- */
+.x-faq .faq summary{transition:color 200ms ease}
+@media (hover:hover){.x-faq .faq summary:hover{color:var(--au-3)}}
+.x-faq .faq p{max-width:62ch}
+
+/* ---------- APP BAND ---------- */
+.x-app h2{font-family:var(--mega);font-weight:400;text-transform:uppercase;letter-spacing:0;line-height:.92;font-size:clamp(44px,5.4vw,80px);max-width:17ch;text-wrap:balance}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  .x-mega span,.x-copy,.x-pic{animation:none!important;clip-path:none}
+  .x-pic,.x-pic img{transition:none}
+}
+
+/* ---------- tablet ---------- */
+@media (max-width:900px){
+  .x-feature.solo .x-ftxt li:nth-child(3){padding-left:0;border-left:0}
+  .x-feature.solo .x-ftxt li{padding-bottom:22px}
+  .x-sec{scroll-margin-top:50px}
+}
+/* ---------- phone ---------- */
+@media (max-width:640px){
+  .x-tabs{top:68px}
+  .x-tabs-in{padding:8px 14px}
+  .x-tabs a{padding:8px 13px;font-size:13.5px}
+  .x-pics{gap:8px}
+  .x-pic{border-radius:16px 16px 0 0}
+  .x-pic:nth-child(4){display:none}
+  .x-pic span{left:6px;right:6px;bottom:6px;padding:7px 8px;border-radius:10px;flex-direction:column;align-items:flex-start;gap:2px;font-size:11px;transform:none}
+  .x-pic b{max-width:100%}
+  .x-feature.solo .x-ftxt h2{font-size:15vw}
+  .x-feature.solo .x-ftxt h2 i{white-space:normal}
+  .x-feature.solo .x-ftxt li,.x-feature.solo .x-ftxt li+li{padding:20px 0;border-left:0;border-bottom:1px solid rgba(214,162,74,.18)}
+  .x-sec>.wrap>.x-head{padding-bottom:16px}
+  .x-how:before{left:27px;right:auto;top:28px;bottom:60px;width:2px;height:auto;background:linear-gradient(180deg,var(--au),rgba(214,162,74,.25))}
+  .x-how li,.x-how li+li{display:grid;grid-template-columns:56px 1fr;column-gap:18px;padding:0 0 26px;border-bottom:0}
+  .x-how li:before{grid-row:span 2;margin:0;font-size:24px}
+  .x-how b{font-size:22px;margin:12px 0 2px}
+  .x-app h2{font-size:13vw}
+}

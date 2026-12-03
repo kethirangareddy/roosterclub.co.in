@@ -69,14 +69,14 @@ const COMING=[
    benefits:['Better fertility','Higher hatchability','Strong body and stamina','Disease resistance'],note:'Complete and balanced nutrition for breeding roosters and hens.'},
   {slug:'bsf-dry-larvae',cat:'feed',name:'BSF Dry Larvae',tag:'Natural protein',sub:'Healthy chicken feed',size:'Pouch',img:HF+'hf_20261014_134602_7b8f00ef-48b1-4585-97ae-04b347eab2b7.png',
    benefits:['Whole dried black soldier fly larvae','Natural, high-protein feed birds love','Give a handful on top of the normal feed'],note:'A natural protein feed for country chicken and gamefowl.'},
-  {slug:'bsf-grow-kit',cat:'accessories',name:'BSF Grow Kit',tag:'Kit',sub:'Grow your own larvae feed at home',size:'Kit',img:HF+'hf_20261014_134532_f2fdd8cd-3d23-42b5-9a8f-e8995ce55d2e.png',
+  {slug:'bsf-grow-kit',cat:'accessories',name:'BSF Grow Kit',tag:'Kit',sub:'Grow your own larvae feed at home',size:'Kit',img:IMG+'bsf-bed-frame.jpg',
    benefits:['1 BSF grow tank (6 × 3 ft, 350 GSM, with frame)','2 BSF crates','2 sieves','1 mosquito net','5 egg collectors'],note:'Everything to start growing black soldier fly larvae for your birds. BSF eggs sold separately.'},
-  {slug:'bsf-grow-tank',cat:'accessories',name:'BSF Grow Tank',tag:'Equipment',sub:'6 × 3 ft · 350 GSM · with frame',size:'1 tank',img:HF+'hf_20261014_134531_098647f3-530e-4388-b6f2-365c328f027d.png',
-   benefits:['Green 6 × 3 ft tank with support frame','Takes about 20 g of BSF eggs'],note:'Strong tank for growing larvae at home.'},
+  {slug:'bsf-grow-tank',cat:'accessories',name:'BSF Grow Bed',tag:'With pipes',sub:'Green HDPE · 6 × 3 × 1 ft · with PVC pipe frame',size:'1 bed',img:IMG+'bsf-bed-frame.jpg',
+   benefits:['Green HDPE bed, 6 × 3 × 1 ft','PVC pipe frame keeps the walls standing','Takes about 20 g of BSF eggs'],note:'Strong bed for growing larvae at home.'},
   {slug:'bsf-crate',cat:'accessories',name:'BSF Crate',tag:'Equipment',sub:'Stackable hatching crate',size:'1 crate',img:HF+'hf_20261014_134601_3603adf9-ff8b-46ef-a9f8-a5a20befa096.png',
    benefits:['Blue stackable crate for hatching BSF eggs','Takes about 10 g of eggs'],note:'Hatch BSF eggs before moving them to the tank.'},
-  {slug:'azolla-grow-tank',cat:'accessories',name:'Azolla Grow Tank',tag:'Plastic tank',sub:'Plastic tank · 10 × 3 ft',size:'1 tank',img:HF+'hf_20261014_134531_098647f3-530e-4388-b6f2-365c328f027d.png',
-   benefits:['Strong plastic tank, 10 × 3 ft','Grow azolla, a fresh green feed, at home','Cuts your feed bill','Birds eat it fresh every day'],note:'Grow a fresh azolla bed for your birds in one plastic tank.'}
+  {slug:'azolla-grow-tank',cat:'accessories',name:'Azolla Grow Bed',tag:'Green HDPE',sub:'450 GSM HDPE · 10 × 4 × 1 ft',size:'1 bed',img:IMG+'azolla-bed-info2.jpg',imgs:[IMG+'azolla-bed-info2.jpg',IMG+'azolla-bed.jpg?v=2'],
+   benefits:['Green 450 GSM HDPE bed, 10 × 4 × 1 ft','Grow azolla, a fresh green feed, at home','Cuts your feed bill','Birds eat it fresh every day'],note:'Grow a fresh azolla bed for your birds in one strong green HDPE bed.'}
 ];
 const comingOf=cat=>COMING.filter(c=>c.cat===cat);
 const bySlug=s=>COMING.find(c=>c.slug===s);
@@ -123,7 +123,9 @@ async function loadProducts(){
 const byId=id=>(PRODUCTS||[]).find(p=>p.id===id);
 const inStock=p=>p&&p.status==='active'&&p.stock_count>0;
 const teeFrom=p=>{const t=((p.apparel||{}).types||[]).map(x=>Number(x.price)).filter(n=>n>0);return t.length?Math.min.apply(null,t):p.price};
-const pics=p=>{const a=(p.images&&p.images.length?p.images:[p.image_url]).map(safeUrl).filter(Boolean);return a.length?a:['']};
+// Website-only picture swaps (3 Dec): new main picture first, old ones kept after it. The app still uses the database pictures.
+const PIC_SWAP={'426971f9-01d2-428d-99b6-831f73a6fde6':'/shop/img/heat-lamp-full.jpg'}; // Brooder Heat Kit -> infrared lamp + bulb
+const pics=p=>{const a=(p.images&&p.images.length?p.images:[p.image_url]).map(safeUrl).filter(Boolean);if(PIC_SWAP[p.id])a.unshift(PIC_SWAP[p.id]);return a.length?a:['']};
 const off=p=>p.mrp&&p.mrp>p.price?Math.round((p.mrp-p.price)*100/p.mrp):0;
 const det=p=>p.details||{};
 
@@ -180,13 +182,14 @@ function rating(p){ return p.rating_count>0?'<p class="rate">'+Number(p.rating_a
 
 function card(p){
   const d=det(p), b=BADGES[d.badge], tee=p.category==='apparel', im=pics(p);
-  const tag=tee?'':(!inStock(p)?'<span class="ptag grey">Out of stock</span>':(!canBuy(p)?'<span class="ptag soft">Orders open soon</span>':''));
-  return '<a class="pcard'+(inStock(p)||tee?'':' oos')+'" href="#p/'+esc(p.id)+'">'
+  const tag=tee?'':(!ORDERS_OPEN?'<span class="ptag soft">Coming soon</span>':(!inStock(p)?'<span class="ptag grey">Out of stock</span>':(!canBuy(p)?'<span class="ptag soft">Coming soon</span>':'')));
+  return '<a class="pcard'+(inStock(p)||tee||!ORDERS_OPEN?'':' oos')+'" href="#p/'+esc(p.id)+'">'
     +'<div class="pimg'+(im[1]?' two':'')+(tee?' cover':'')+'">'+(im[0]?'<img src="'+esc(im[0])+'" alt="'+esc(p.name)+'" loading="lazy">':'')
     +(im[1]?'<img class="alt" src="'+esc(im[1])+'" alt="" loading="lazy">':'')
     +(b?'<span class="stamp">'+esc(b)+'</span>':'')+(tee?'<span class="stamp dark">Printed for you</span>':'')+'</div>'
     +'<div class="pbody"><h3>'+esc(p.name)+'</h3>'
     +((tee?(p.apparel||{}).benefit:d.subtitle)?'<p class="psub">'+esc(tee?p.apparel.benefit:d.subtitle)+'</p>':'')
+    +(infoOf(p).length?'<ul class="pmore">'+infoOf(p).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
     +priceBlock(p)+rating(p)
     +(!tee&&canBuy(p)&&inStock(p)&&p.stock_count<=5?'<p class="few">Only '+p.stock_count+' left</p>':'')
     +tag+'</div></a>';
@@ -196,7 +199,9 @@ function soonCard(c){
   return '<a class="pcard" href="#c/'+esc(c.slug)+'">'
     +'<div class="pimg"><img src="'+esc(c.img)+'" alt="'+esc(c.name)+'" loading="lazy">'
     +'<span class="stamp">'+esc(c.tag)+'</span></div>'
-    +'<div class="pbody"><h3>'+esc(c.name)+'</h3><p class="psub">'+esc(c.sub)+' · '+esc(c.size)+'</p><span class="ptag soft">Coming soon</span></div></a>';
+    +'<div class="pbody"><h3>'+esc(c.name)+'</h3><p class="psub">'+esc(c.sub)+' · '+esc(c.size)+'</p>'
+    +((c.benefits||[]).length?'<ul class="pmore">'+c.benefits.slice(0,3).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
+    +'<span class="ptag soft">Coming soon</span></div></a>';
 }
 
 function soonPage(slug){
@@ -204,7 +209,9 @@ function soonPage(slug){
   document.title=c.name+' — Rooster Club Shop';
   const wa='https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, please tell me when '+c.name+' is available in the Rooster Club Shop.');
   main.innerHTML='<div class="wrap">'+crumbs(c.cat,c.name)+''
-    +'<div class="pdetail"><div class="gallery"><div class="gmain"><img src="'+esc(c.img)+'" alt="'+esc(c.name)+'"></div></div><div class="pinfo">'
+    +'<div class="pdetail"><div class="gallery"><div class="gmain"><img id="gmain" src="'+esc(c.img)+'" alt="'+esc(c.name)+'"></div>'
+      +(c.imgs&&c.imgs.length>1?'<div class="gthumbs">'+c.imgs.map((u,i)=>'<button class="gthumb'+(i?'':' on')+'" data-src="'+esc(u)+'"><img src="'+esc(u)+'" alt=""></button>').join('')+'</div>':'')
+    +'</div><div class="pinfo">'
       +'<span class="stamp static">'+esc(c.tag)+'</span> <span class="stamp static soft">Coming soon</span>'
       +'<h1>'+esc(c.name)+'</h1><p class="psub">'+esc(c.sub)+' · '+esc(c.size)+'</p>'
       +'<div class="appbox"><p>We are getting this ready. Ask us on WhatsApp and we will tell you as soon as it is in stock.</p><a class="btn" href="'+wa+'">Tell me when it is ready</a></div>'
@@ -213,6 +220,7 @@ function soonPage(slug){
       +(c.use?'<h2>How to use</h2><ul class="ticks">'+c.use.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
       +(c.note?'<p class="desc soonnote">'+esc(c.note)+'</p>':'')
     +'</div></div></div>';
+  main.querySelectorAll('.gthumb').forEach(b=>b.onclick=()=>{document.getElementById('gmain').src=b.dataset.src;main.querySelectorAll('.gthumb').forEach(x=>x.classList.toggle('on',x===b));});
 }
 
 
@@ -247,56 +255,238 @@ function stickyBar(name,priceText){
   else bar.classList.add('on');
 }
 
+/* ---------- Shop home 7.0 "Posh" (3 Dec 2026) — styles in /assets/shop-posh.css ---------- */
+const CMAP={white:['White','#F4F1EA'],beige:['Beige','#D9C7A5'],lavender:['Lavender','#B9A7D1'],navy:['Navy','#1C2541'],maroon:['Maroon','#5B1A1A'],
+  coffee_brown:['Coffee Brown','#5A3E2B'],black:['Black','#151515'],bottle_green:['Bottle Green','#3F4A2E']};
+const FIT={regular:{name:'Regular',gsm:180,line:'Regular fit in 180 GSM cotton. Neat and easy for every day.'},
+  oversized:{name:'Oversized',gsm:180,line:'Oversized fit in 180 GSM cotton. Loose, relaxed streetwear look.'},
+  acid_oversized:{name:'Acid Wash',gsm:260,line:'Acid-washed oversized in heavy 260 GSM cotton. Every piece looks one of a kind.'}};
+const FIT_ORDER=['regular','oversized','acid_oversized'];
+const teeTypes=p=>((p.apparel||{}).types||[]).filter(t=>t&&t.price>0&&FIT[t.key]);
+const teeColours=p=>{const out=[];teeTypes(p).forEach(t=>(t.colours||[]).forEach(k=>{if(CMAP[k]&&out.indexOf(k)<0)out.push(k)}));return out};
+const dotsOf=keys=>keys.length?'<div class="x-dots">'+keys.map(k=>'<i style="background:'+CMAP[k][1]+'" title="'+esc(CMAP[k][0])+'"></i>').join('')+'</div>':'';
+const infoOf=p=>{const d=det(p);return (d.good_for&&d.good_for.length?d.good_for:(d.box||[])).slice(0,3)};
+const splitChars=w=>w.split('').map((ch,i)=>'<i class="ch" style="--i:'+i+'">'+esc(ch)+'</i>').join('');
+const splitWords=t=>t.split(' ').map(w=>'<span class="wd">'+esc(w)+'</span>').join(' ');
+const reduced=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer=()=>window.matchMedia&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+let HOME_CLEANUP=null, INTRO_MS=0;
+
+function introCurtain(){
+  try{ if(sessionStorage.getItem('rc-intro')||reduced()) return; sessionStorage.setItem('rc-intro','1'); }catch(e){ return; }
+  const el=document.createElement('div'); el.className='x-intro'; el.setAttribute('aria-hidden','true');
+  el.innerHTML='<div class="x-intro-in"><img src="/favicon.png?v=2" alt="" width="64" height="64"><b>'+splitChars('ROOSTER CLUB')+'</b><i class="x-intro-line"></i><span>The Shop</span></div>';
+  document.body.appendChild(el);
+  document.documentElement.style.setProperty('--intro','950ms'); INTRO_MS=950;
+  setTimeout(()=>el.classList.add('go'),1050);
+  setTimeout(()=>{el.remove();document.documentElement.style.removeProperty('--intro');},4000);
+}
+
 function listPage(){
   document.title='Rooster Club Shop — Poultry Accessories, Supplements, Laddus & Apparel';
-  const tees=PRODUCTS.filter(p=>p.category==='apparel');
-  const heroImgs=tees.map(p=>pics(p)[0]).filter(Boolean).slice(0,3);
-  const catList=SECTIONS.filter(sec=>PRODUCTS.some(p=>p.category===sec.key)||comingOf(sec.key).length).map(sec=>{
-    const items=PRODUCTS.filter(p=>p.category===sec.key), soon=comingOf(sec.key);
+  if(HOME_CLEANUP){HOME_CLEANUP();HOME_CLEANUP=null;}
+  introCurtain();
+  // plain chest-logo shirts go to the end of the line-up (3 Dec, Ranga)
+  const isPlain=p=>/^small chest logo$/i.test(((p.apparel||{}).print||'').trim());
+  const tees=PRODUCTS.filter(p=>p.category==='apparel').sort((a,b)=>isPlain(a)-isPlain(b));
+  const fromP=tees.length?Math.min.apply(null,tees.map(teeFrom)):0;
+  const heroTees=tees.filter(p=>pics(p)[0]).slice(0,4);
+  const fitKeys=FIT_ORDER.filter(k=>tees.some(p=>teeTypes(p).some(t=>t.key===k)));
+  const allColours=[];tees.forEach(p=>teeColours(p).forEach(k=>{if(allColours.indexOf(k)<0)allColours.push(k)}));
+  const a0=(tees[0]||{}).apparel||{};
+  const jump=(key,label,cls)=>'<a class="'+(cls||'x-btn')+'" href="#'+key+'" data-jump="'+key+'">'+label+'</a>';
+
+  /* --- T-shirt rail card --- */
+  const teeCard=(p,i)=>{const im=pics(p),ts=teeTypes(p);
+    return '<a class="x-tcard" data-rv style="--d:'+(i%4)*70+'ms" data-fits="'+ts.map(t=>t.key).join(' ')+'" href="#p/'+esc(p.id)+'"><div class="x-timg'+(im[1]?' two':'')+'">'
+      +(im[0]?'<img referrerpolicy="no-referrer" src="'+esc(im[0])+'" alt="'+esc(p.name)+'" loading="lazy">':'')+(im[1]?'<img referrerpolicy="no-referrer" class="alt" src="'+esc(im[1])+'" alt="" loading="lazy">':'')
+      +'<span class="x-pick">Choose your size</span></div>'
+      +'<div class="x-tbody"><div><h3>'+esc(p.name)+'</h3><p>'+ts.map(t=>FIT[t.key].name).join(' · ')+'</p></div><b>'+money(teeFrom(p))+'</b></div>'+dotsOf(teeColours(p))+'</a>'};
+
+  /* --- fit panels --- */
+  const fitPanel=(k,i)=>{const f=FIT[k],has=tees.filter(p=>teeTypes(p).some(t=>t.key===k));
+    const price=Math.min.apply(null,has.map(p=>teeTypes(p).find(t=>t.key===k).price));
+    const cols=[];has.forEach(p=>teeTypes(p).filter(t=>t.key===k).forEach(t=>(t.colours||[]).forEach(c=>{if(CMAP[c]&&cols.indexOf(c)<0)cols.push(c)})));
+    return '<button class="x-fit f-'+k+'" data-fit="'+k+'" data-rv style="--d:'+i*90+'ms"><span class="x-fit-gsm"><b data-count="'+f.gsm+'">'+f.gsm+'</b><small>GSM</small></span>'
+      +'<span class="x-fit-name">'+esc(f.name)+'</span><span class="x-fit-line">'+esc(f.line)+'</span>'
+      +'<span class="x-fit-meta"><span><small>From</small> '+money(price)+'</span><span>'+has.length+(has.length===1?' design':' designs')+'</span><span>'+cols.length+(cols.length===1?' colour':' colours')+'</span></span>'
+      +dotsOf(cols)+'<em>See these designs <span>→</span></em></button>'};
+
+  /* --- category tiles with what's inside --- */
+  const others=SECTIONS.filter(s=>s.key!=='apparel'&&(PRODUCTS.some(p=>p.category===s.key)||comingOf(s.key).length));
+  const tile=(sec,i)=>{const items=PRODUCTS.filter(p=>p.category===sec.key),soon=comingOf(sec.key),n=items.length+soon.length;
     const img=(items[0]&&pics(items[0])[0])||(soon[0]&&soon[0].img)||'';
-    const n=items.length+soon.length;
-    return '<a class="cat" href="#sec-'+sec.key+'" data-jump="sec-'+sec.key+'"><div class="cimg">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy">':'')+'</div>'
-      +'<b>'+esc(sec.title)+'</b><span>'+n+(n===1?' item':' items')+'</span></a>';
-  });
-  const order=SECTIONS.filter(x=>x.key==='apparel').concat(SECTIONS.filter(x=>x.key!=='apparel'));
-  const secs=order.map(sec=>{
-    const items=PRODUCTS.filter(p=>p.category===sec.key), soon=comingOf(sec.key);
-    return '<section class="ssec" id="sec-'+sec.key+'"><div class="shead"><p class="kicker">'+(sec.key==='apparel'?'Order now':(ORDERS_OPEN?'In stock':'Orders open soon'))+'</p><h2>'+esc(sec.title)+'</h2><p>'+esc(sec.sub)+'</p></div>'
-      +(items.length||soon.length?'<div class="pgrid">'+items.map(card).join('')+soon.map(soonCard).join('')+'</div>'
-        :'<div class="soon"><b>Coming soon</b><span>We are getting these ready. <a href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, tell me when '+sec.title+' are available in the Rooster Club Shop.')+'">Tell me when they arrive</a></span></div>')
-      +'</section>';
-  }).join('');
+    const names=items.map(p=>p.name).concat(soon.map(c=>c.name)).slice(0,4);
+    return '<a class="x-tile t'+i+'" data-rv style="--d:'+i*80+'ms" href="#sec-'+sec.key+'" data-jump="sec-'+sec.key+'"><div class="x-tile-img">'+(img?'<img referrerpolicy="no-referrer" src="'+esc(img)+'" alt="" loading="lazy">':'')+'</div>'
+      +'<div class="x-tile-txt"><h3>'+esc(sec.title)+'</h3><p>'+esc(sec.sub)+'</p>'
+      +'<ul class="x-tile-list">'+names.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
+      +'<em>'+n+(n===1?' product':' products')+' <span>→</span></em></div></a>'};
+  const secs=others.map(sec=>{const items=PRODUCTS.filter(p=>p.category===sec.key),soon=comingOf(sec.key);
+    return '<section class="x-sec" id="sec-'+sec.key+'"><div class="wrap"><div class="x-head"><h2 data-rv>'+esc(sec.title)+'</h2><p class="x-sub" data-rv>'+esc(sec.sub)+(ORDERS_OPEN?'':' <b class="x-soon">Coming soon</b>')+'</p></div>'
+      +'<div class="pgrid">'+items.map(card).join('')+soon.map(soonCard).join('')+'</div></div></section>'}).join('');
+
+  /* --- grow-your-own-feed spotlight (real kit contents) --- */
+  const growItems=['azolla-grow-tank','bsf-grow-kit'].map(bySlug).filter(Boolean);
+  const grow=growItems.length?'<section class="x-grow"><div class="wrap"><div class="x-head"><h2 data-rv>Grow fresh feed <i>at home.</i></h2>'
+      +'<p class="x-sub" data-rv>Azolla and black soldier fly larvae are natural feeds your birds love. Our beds and kits let you grow them in your own yard.</p></div>'
+      +'<div class="x-grow-grid">'+growItems.map((c,i)=>'<a class="x-gcard" data-rv style="--d:'+i*120+'ms" href="#c/'+esc(c.slug)+'"><div class="x-gimg"><img src="'+esc(c.img)+'" alt="'+esc(c.name)+'" loading="lazy"></div>'
+        +'<div class="x-gtxt"><span class="x-soon">Coming soon</span><h3>'+esc(c.name)+'</h3><p>'+esc(c.sub)+'</p>'
+        +'<ul>'+(c.benefits||[]).map(b=>'<li>'+esc(b)+'</li>').join('')+'</ul><em>See details <span>→</span></em></div></a>').join('')+'</div></div></section>':'';
+
   const faq=[
     ['How long does delivery take?','Most orders reach you in 4–8 days. Printed T-shirts are made for you, so they take 5–7 days to print and ship. You get a tracking link as soon as your parcel leaves.'],
     ['How do I pay?',ORDERS_OPEN?'Pay online (UPI, card or net banking) or pay cash when the parcel arrives. T-shirts are paid online only.':'T-shirts are paid online by UPI, card or net banking through CCAvenue, a secure payment company. Other items open for orders soon.'],
+    ['What are the T-shirts made of?',esc(a0.fabric||'100% cotton')+'. Regular and Oversized are 180 GSM; Acid Wash is a heavier 260 GSM. '+esc(a0.neck||'')+(a0.neck?'.':'')],
+    ['Which sizes are there?','S, M, L and XL in every style. Oversized and Acid Wash are cut loose on purpose — pick your usual size for the relaxed look. Not sure? <a href="https://wa.me/'+WA+'">Ask us on WhatsApp</a> before you order.'],
+    ['Can I return or exchange a T-shirt?','Each shirt is printed just for you, so T-shirts cannot be returned or exchanged. Please check the style and size before you order. If it arrives damaged or wrong, WhatsApp us a photo and we will fix it.'],
     ['Can I track my order?','Yes. After you order you get a page with your order status. You can open it again any time from "My orders" on the same phone, or WhatsApp us your order number.'],
+    ['When can I order incubators, supplements and feed?','We are getting them ready. Open any item and tap "Tell me when it is ready" — we will message you on WhatsApp the day it opens.'],
     ['What if something is wrong with my order?','WhatsApp us a photo on 95153 69756 and we will sort it out. Read our <a href="/refund-policy.html">refund policy</a> and <a href="/shipping-policy.html">delivery policy</a>.']
   ];
-  main.innerHTML='<section class="hero2"><div class="wrap hero2-in">'
-      +'<div class="hero2-txt"><p class="kicker">New · Rooster Club Apparel</p>'
-      +'<h1>Wear the rooster.</h1>'
-      +'<p class="lead">Heavy cotton T-shirts printed with Aseel and rooster art, made for the people who keep them. Printed for you and delivered across India.</p>'
-      +'<div class="hero2-cta"><a class="btn big" href="#sec-apparel" data-jump="sec-apparel">Shop T-shirts</a><a class="btn ghost big" href="#cats" data-jump="cats">All products</a></div>'
-      +'<p class="fine">'+(tees.length?'From '+money(Math.min.apply(null,tees.map(teeFrom)))+' · ':'')+'Delivery included · Secure online payment</p></div>'
-      +'<div class="hero2-pics n'+heroImgs.length+'">'+heroImgs.map((u,i)=>'<img src="'+esc(u)+'" alt="Rooster Club T-shirt" '+(i?'loading="lazy"':'fetchpriority="high"')+'>').join('')+'</div>'
-    +'</div></section>'
-    +'<div class="band"><div class="wrap band-in"><span><b>Delivery across India</b></span><span><b>Sold &amp; shipped by Rooster Club</b>, Hyderabad</span><span><b>Help on WhatsApp</b> 95153 69756</span></div></div>'
-    +'<div class="wrap">'
-    +'<section class="ssec" id="cats"><div class="shead"><p class="kicker">Shop by category</p><h2>Everything for your birds</h2></div><div class="cats" style="--n:'+catList.length+'">'+catList.join('')+'</div></section>'
+  const marq=['Heavy cotton','Aseel art','Printed for you','Delivery across India','UPI · card · net banking','Help on WhatsApp'];
+  const mq='<span>'+marq.join('</span><span>')+'</span>';
+  const story='Rooster Club started as an app where country-chicken and Aseel keepers buy and sell birds. This shop sells the things our members kept asking for — chosen by a team with a background in animal nutrition and feed.';
+
+  main.innerHTML='<div class="x-progress" aria-hidden="true"><i></i></div>'
+    +'<section class="x-hero"><div class="x-glow"></div><div class="x-spot"></div>'
+      +'<h1 class="x-mega" aria-label="Wear the rooster"><span class="w1" aria-hidden="true">'+splitChars('Wear')+'</span><span class="w2" aria-hidden="true">the</span><span class="w3" aria-hidden="true">'+splitChars('Rooster')+'</span></h1>'
+      +'<div class="wrap x-row">'
+        +'<div class="x-copy"><p>Heavy cotton T-shirts printed with Aseel and rooster art — made for the people who keep them.</p>'
+          +'<div class="x-ctas">'+jump('sec-apparel','Shop the collection <span>→</span>','x-btn mag')+jump('x-cats','Everything else','x-btn ghost mag')+'</div>'
+          +'<dl class="x-facts">'
+            +'<div><dt><b data-count="'+tees.length+'">'+tees.length+'</b></dt><dd>designs</dd></div>'
+            +'<div><dt><b data-count="'+fitKeys.length+'">'+fitKeys.length+'</b></dt><dd>fits</dd></div>'
+            +'<div><dt><b data-count="'+allColours.length+'">'+allColours.length+'</b></dt><dd>colours</dd></div>'
+            +(fromP?'<div><dt><small>₹</small><b data-count="'+fromP+'">'+fromP+'</b></dt><dd>from</dd></div>':'')
+          +'</dl></div>'
+        +'<div class="x-stage"><div class="x-pics n'+heroTees.length+'">'+heroTees.map((p,i)=>'<a class="x-pic" style="--k:'+i+'" href="#p/'+esc(p.id)+'"><img referrerpolicy="no-referrer" src="'+esc(pics(p)[0])+'" alt="'+esc(p.name)+'"'+(i?'':' fetchpriority="high"')+'><span><b>'+esc(p.name)+'</b><em>'+money(teeFrom(p))+'</em></span></a>').join('')+'</div></div>'
+      +'</div></section>'
+    +'<div class="x-marquee" aria-hidden="true"><div class="x-track">'+mq+mq+mq+mq+'</div></div>'
+    +'<nav class="x-tabs" aria-label="Shop sections"><div class="x-tabs-in">'+(tees.length?'<a href="#sec-apparel" data-jump="sec-apparel">T-shirts</a><a href="#sec-fits" data-jump="sec-fits">Fits</a>':'')+others.map(s=>'<a href="#sec-'+s.key+'" data-jump="sec-'+s.key+'">'+esc(s.title)+'</a>').join('')+'<a href="#x-deliver" data-jump="x-deliver">Delivery</a><a href="#x-help" data-jump="x-help">Help</a></div></nav>'
+    +(tees.length?'<section class="x-sec x-col" id="sec-apparel"><div class="wrap x-head"><div><h2 data-rv>Wear it with pride</h2>'
+        +'<div class="x-filter" role="group" aria-label="Filter by fit"><button class="on" data-f="all">All <small>'+tees.length+'</small></button>'+fitKeys.map(k=>'<button data-f="'+k+'">'+FIT[k].name+' <small>'+tees.filter(p=>teeTypes(p).some(t=>t.key===k)).length+'</small></button>').join('')+'</div></div>'
+        +'<div class="x-arrows"><button data-rail="-1" aria-label="Previous">←</button><button data-rail="1" aria-label="Next">→</button></div></div>'
+        +'<div class="x-rail">'+tees.map(teeCard).join('')+'</div><div class="wrap"><div class="x-railbar"><i></i></div></div></section>':'')
+    +(fitKeys.length?'<section class="x-sec x-fits" id="sec-fits"><div class="wrap"><div class="x-head"><h2 data-rv>Pick your fit</h2><p class="x-sub" data-rv>Same art, three ways to wear it. Tap a fit to see the designs that come in it.</p></div>'
+        +'<div class="x-fitgrid n'+fitKeys.length+'">'+fitKeys.map(fitPanel).join('')+'</div>'
+        +'<ul class="x-spec" data-rv>'+[a0.fabric,a0.neck,'Sizes S · M · L · XL',a0.made_in?'Printed in '+a0.made_in+' when you order':''].filter(Boolean).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div></section>':'')
+    +(tees.length?'<section class="x-feature solo">'
+        +'<div class="x-ftxt"><h2 data-rv>Made by keepers, <i>for keepers.</i></h2>'
+        +'<p class="x-read">'+splitWords(story)+'</p>'
+        +'<ul><li data-rv style="--d:0ms"><b>Printed for you</b><span>Every shirt is printed when you order it</span></li><li data-rv style="--d:80ms"><b>Your fit</b><span>Pick style, colour and size</span></li><li data-rv style="--d:160ms"><b>Delivery included</b><span>No extra charge on T-shirts</span></li><li data-rv style="--d:240ms"><b>Real help</b><span>A real person on WhatsApp</span></li></ul>'
+        +jump('sec-apparel','Find your shirt <span>→</span>','x-btn mag')+'</div></section>':'')
+    +(others.length?'<section class="x-sec" id="x-cats"><div class="wrap"><div class="x-head"><h2 data-rv>Everything for your birds</h2><p class="x-sub" data-rv>Incubators, kits, feed, supplements and laddus — chosen for country chicken and Aseel keepers.</p></div>'
+        +'<div class="x-bento n'+others.length+'">'+others.map(tile).join('')+'</div></div></section>':'')
+    +grow
     +secs
-    +'<section class="story"><div class="story-in"><p class="kicker">Our story</p><h2>Made by keepers, for keepers.</h2>'
-      +'<p>Rooster Club started as an app where country-chicken and Aseel keepers buy and sell birds. This shop sells the things our members kept asking for, chosen by a team with a background in animal nutrition and feed.</p>'
-      +'<p>Every order is packed and shipped by us from Hyderabad. If you need help, you talk to a real person on WhatsApp.</p>'
-      +'<a class="btn ghost" href="/about.html">About Rooster Club</a></div></section>'
-    +'<section class="ssec"><div class="shead"><p class="kicker">Simple</p><h2>How ordering works</h2></div><ol class="how">'
-      +'<li><b>Pick</b><span>Choose your item'+(tees.length?', style, colour and size':'')+'. No account needed.</span></li>'
-      +'<li><b>Pay</b><span>'+(ORDERS_OPEN?'Online or cash on delivery.':'Pay online by UPI, card or net banking.')+'</span></li>'
-      +'<li><b>Get it</b><span>We ship it to your door and send you a tracking link.</span></li></ol></section>'
-    +'<section class="ssec faqs"><div class="shead"><p class="kicker">Questions</p><h2>Good to know</h2></div>'
-      +faq.map(f=>'<details class="faq"><summary>'+esc(f[0])+'</summary><p>'+f[1]+'</p></details>').join('')+'</section>'
-    +'<section class="appband"><div><p class="kicker">Rooster Club app</p><h2>Buy and sell birds with keepers near you</h2><p>Listings, chat, Rooster School and Breeder Pro — free on Android.</p></div><a class="btn big" href="'+PLAY+'">Get the app</a></section>'
-    +'</div>';
-  main.querySelectorAll('[data-jump]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=document.getElementById(a.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth'});});
+    +'<section class="x-deliver" id="x-deliver"><div class="wrap"><div class="x-head"><h2 data-rv>From Hyderabad <i>to your door.</i></h2><p class="x-sub" data-rv>No account needed. Here is exactly what happens after you order.</p></div>'
+      +'<ol class="x-line" data-rv>'
+        +'<li><b>You order</b><span>Pick your item'+(tees.length?', style, colour and size':'')+' and pay '+(ORDERS_OPEN?'online or cash on delivery':'online by UPI, card or net banking')+'.</span></li>'
+        +'<li><b>We make it ready</b><span>T-shirts are printed just for you. Other items are packed in Hyderabad.</span></li>'
+        +'<li><b>It ships</b><span>You get a tracking link on your order page the moment it leaves.</span></li>'
+        +'<li><b>It arrives</b><span>Most orders in 4–8 days. T-shirts in 5–7 days, delivery included.</span></li>'
+      +'</ol>'
+      +'<div class="x-facts2">'
+        +'<div data-rv style="--d:0ms"><small>Pay</small><b>UPI · card · net banking</b><span>Secure payment through CCAvenue</span></div>'
+        +'<div data-rv style="--d:80ms"><small>Delivery</small><b>All over India</b><span>'+(ORDERS_OPEN?'Free over '+money(FREE_DELIVERY)+', else '+money(DELIVERY_FEE):'Included on every T-shirt')+'</span></div>'
+        +'<div data-rv style="--d:160ms"><small>Track</small><b>Live order page</b><span>Open it any time from "My orders"</span></div>'
+        +'<div data-rv style="--d:240ms"><small>Help</small><b>95153 69756</b><span><a href="https://wa.me/'+WA+'">A real person on WhatsApp</a></span></div>'
+      +'</div></div></section>'
+    +'<section class="x-sec" id="x-help"><div class="wrap x-faq"><div class="x-head"><div><h2 data-rv>Good to know</h2><p class="x-sub">Still unsure? <a href="https://wa.me/'+WA+'">Ask us on WhatsApp</a>.</p></div></div>'
+      +'<div>'+faq.map((f,i)=>'<details class="faq" data-rv style="--d:'+i*50+'ms"><summary>'+esc(f[0])+'</summary><div class="faq-a"><p>'+f[1]+'</p></div></details>').join('')+'</div></div></section>'
+    +'<section class="x-app"><div class="wrap x-app-in"><div><h2 data-rv>Buy and sell birds with keepers near you.</h2><p>Listings, chat, Rooster School and Breeder Pro — free on Android.</p></div><a class="x-btn light mag" href="'+PLAY+'">Get the app <span>→</span></a></div></section>';
+
+  // same entrance as the T-shirt cards for every product card on the home
+  main.querySelectorAll('.x-sec .pgrid').forEach(g=>g.querySelectorAll('.pcard').forEach((c,i)=>{c.setAttribute('data-rv','');c.style.setProperty('--d',(i%4)*70+'ms');}));
+  wireHome();
+}
+
+function wireHome(){
+  const root=document.documentElement, offs=[];
+  const on=(el,ev,fn,o)=>{el.addEventListener(ev,fn,o);offs.push(()=>el.removeEventListener(ev,fn,o));};
+  root.classList.add('rv-on');
+  const RM=reduced(), FP=finePointer();
+
+  main.querySelectorAll('[data-jump]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=document.getElementById(a.dataset.jump);if(t)t.scrollIntoView({behavior:RM?'auto':'smooth'});});
+
+  /* reveal on scroll + count-up */
+  const countUp=el=>{const end=Number(el.dataset.count);if(!end||RM){return;}const t0=performance.now(),dur=1200;
+    const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,4);el.textContent=Math.round(end*e).toLocaleString('en-IN');if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);};
+  const revealEls=[...main.querySelectorAll('[data-rv]')];
+  if('IntersectionObserver' in window&&!RM){
+    const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');e.target.querySelectorAll('[data-count]').forEach(countUp);io.unobserve(e.target);}),{rootMargin:'0px 0px -8% 0px',threshold:.08});
+    revealEls.forEach(el=>io.observe(el)); offs.push(()=>io.disconnect());
+  } else revealEls.forEach(el=>el.classList.add('in'));
+  if(!RM) setTimeout(()=>main.querySelectorAll('.x-facts [data-count]').forEach(countUp),700+INTRO_MS); INTRO_MS=0;
+
+  /* sticky tabs: light up the section on screen */
+  const tabs=[...main.querySelectorAll('.x-tabs a')];
+  if(tabs.length&&'IntersectionObserver' in window){
+    const io2=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return;
+      tabs.forEach(t=>{const hit=t.dataset.jump===e.target.id; t.classList.toggle('on',hit);
+        const box=t.parentNode; if(hit&&box.scrollWidth>box.clientWidth) box.scrollTo({left:t.offsetLeft-20,behavior:'smooth'});});
+    }),{rootMargin:'-45% 0px -50% 0px'});
+    tabs.forEach(t=>{const el=document.getElementById(t.dataset.jump); if(el) io2.observe(el);}); offs.push(()=>io2.disconnect());
+  }
+
+  /* rail: arrows, progress bar, mouse drag, fit filter */
+  const rail=main.querySelector('.x-rail'), bar=main.querySelector('.x-railbar i');
+  if(rail){
+    main.querySelectorAll('[data-rail]').forEach(b=>b.onclick=()=>rail.scrollBy({left:rail.clientWidth*.8*Number(b.dataset.rail),behavior:'smooth'}));
+    const paintBar=()=>{const max=rail.scrollWidth-rail.clientWidth;if(bar)bar.style.transform='scaleX('+(max>0?Math.max(.06,(rail.scrollLeft+rail.clientWidth)/rail.scrollWidth):1)+')';};
+    on(rail,'scroll',paintBar,{passive:true}); paintBar();
+    if(FP){ let down=false,moved=0,x0=0,s0=0;
+      on(rail,'pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;moved=0;x0=e.clientX;s0=rail.scrollLeft;});
+      on(window,'pointermove',e=>{if(!down)return;const dx=e.clientX-x0;moved=Math.max(moved,Math.abs(dx));if(moved>6){rail.classList.add('drag');rail.scrollLeft=s0-dx;}});
+      on(window,'pointerup',()=>{if(!down)return;down=false;rail.classList.remove('drag');});
+      on(rail,'click',e=>{if(moved>6){e.preventDefault();e.stopPropagation();}},true);
+      rail.querySelectorAll('img').forEach(i=>i.draggable=false);
+    }
+    const setFit=f=>{main.querySelectorAll('.x-filter button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
+      rail.querySelectorAll('.x-tcard').forEach((c,i)=>{const show=f==='all'||(' '+c.dataset.fits+' ').indexOf(' '+f+' ')>=0;
+        c.classList.toggle('gone',!show); if(show){c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');}});
+      rail.scrollTo({left:0,behavior:RM?'auto':'smooth'}); setTimeout(paintBar,60);};
+    main.querySelectorAll('.x-filter button').forEach(b=>b.onclick=()=>setFit(b.dataset.f));
+    main.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>{setFit(b.dataset.fit);const s=document.getElementById('sec-apparel');if(s)s.scrollIntoView({behavior:RM?'auto':'smooth'});});
+  }
+
+  /* scroll: page progress, hero parallax, story words lighting up */
+  const prog=main.querySelector('.x-progress i'), hero=main.querySelector('.x-hero'), mega=main.querySelector('.x-mega'), stage=main.querySelector('.x-stage');
+  const words=[...main.querySelectorAll('.x-read .wd')], read=main.querySelector('.x-read');
+  let ticking=false;
+  const onScroll=()=>{ if(ticking) return; ticking=true; requestAnimationFrame(()=>{ ticking=false;
+    const y=window.scrollY, H=document.documentElement.scrollHeight-innerHeight;
+    if(prog) prog.style.transform='scaleX('+(H>0?y/H:0)+')';
+    if(!RM&&hero&&y<hero.offsetHeight+200){ if(mega){mega.style.transform='translateY('+(y*.28)+'px)';mega.style.opacity=String(Math.max(0,1-y/(hero.offsetHeight*.9)));}
+      if(stage) stage.style.setProperty('--py',(-y*.1)+'px'); }
+    if(read&&words.length){ const r=read.getBoundingClientRect(), k=Math.min(1,Math.max(0,(innerHeight*.85-r.top)/(r.height+innerHeight*.45)));
+      const n=RM?words.length:Math.round(k*words.length); words.forEach((w,i)=>w.classList.toggle('lit',i<n)); }
+  });};
+  on(window,'scroll',onScroll,{passive:true}); onScroll();
+
+  /* pointer: hero spotlight + photo tilt, tile spotlight, magnetic buttons (mouse only) */
+  if(FP&&!RM){
+    let tx=.5,ty=.5,cx=.5,cy=.5,raf=0;
+    const loop=()=>{cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;hero.style.setProperty('--mx',(cx*100)+'%');hero.style.setProperty('--my',(cy*100)+'%');
+      if(stage){stage.style.setProperty('--ry',((cx-.5)*10)+'deg');stage.style.setProperty('--rx',((.5-cy)*6)+'deg');}
+      raf=(Math.abs(tx-cx)>.001||Math.abs(ty-cy)>.001)?requestAnimationFrame(loop):0;};
+    if(hero){ on(hero,'pointermove',e=>{const r=hero.getBoundingClientRect();tx=(e.clientX-r.left)/r.width;ty=(e.clientY-r.top)/r.height;if(!raf)raf=requestAnimationFrame(loop);});
+      on(hero,'pointerleave',()=>{tx=.5;ty=.5;if(!raf)raf=requestAnimationFrame(loop);}); }
+    main.querySelectorAll('.x-tile,.x-fit,.x-gcard').forEach(t=>on(t,'pointermove',e=>{const r=t.getBoundingClientRect();t.style.setProperty('--tx',(e.clientX-r.left)+'px');t.style.setProperty('--ty',(e.clientY-r.top)+'px');}));
+    main.querySelectorAll('.mag').forEach(b=>{
+      on(b,'pointermove',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--gx',((e.clientX-r.left-r.width/2)*.22)+'px');b.style.setProperty('--gy',((e.clientY-r.top-r.height/2)*.3)+'px');});
+      on(b,'pointerleave',()=>{b.style.setProperty('--gx','0px');b.style.setProperty('--gy','0px');});
+    });
+    offs.push(()=>cancelAnimationFrame(raf));
+  }
+
+  /* smooth FAQ open/close */
+  main.querySelectorAll('.x-faq details').forEach(d=>{const s=d.querySelector('summary'),a=d.querySelector('.faq-a');
+    s.onclick=e=>{ if(RM) return; e.preventDefault();
+      if(d.open){a.style.height=a.scrollHeight+'px';requestAnimationFrame(()=>{a.style.height='0px';});setTimeout(()=>{d.open=false;a.style.height='';},320);d.classList.remove('opening');}
+      else{d.open=true;const h=a.scrollHeight;a.style.height='0px';requestAnimationFrame(()=>{a.style.height=h+'px';d.classList.add('opening');});setTimeout(()=>{a.style.height='';},340);} };});
+
+  HOME_CLEANUP=()=>{offs.forEach(f=>f());root.classList.remove('rv-on');};
 }
 
 async function teePage(p){
@@ -325,7 +515,7 @@ async function teePage(p){
         +'<h2>Size</h2><div class="chips sizes">'+sizes.map(x=>'<button class="chip'+(x.size===size?' on':'')+'" data-s="'+esc(x.size)+'">'+esc(x.size)+'</button>').join('')+'</div>'
         +'<div class="buy"><div class="qty"><button data-q="-1" aria-label="Less">−</button><span id="q">'+qty+'</span><button data-q="1" aria-label="More">+</button></div>'
         +(TEES?'<button class="btn" id="teebuy" data-primary'+(sz?'':' disabled')+'>'+(sz?'Buy now · '+money(t.price*qty):'Pick a size')+'</button>'
-               :'<button class="btn" disabled>Orders open soon</button>')+'</div>'
+               :'<button class="btn" disabled>Coming soon</button>')+'</div>'
         +(TEES?'<p class="fine">Paid online (UPI, card or net banking). No cash on delivery for printed T-shirts.</p>'
                :'<p class="fine">Online payment opens soon. Until then you can order in the <a href="'+PLAY+'">Rooster Club app</a>.</p>'))
       +(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')
@@ -366,7 +556,7 @@ function productPage(id){
       +(d.subtitle?'<p class="psub">'+esc(d.subtitle)+'</p>':'')
       +priceBlock(p,true)+rating(p)
       +'<p class="incl">'+(p.delivery_included?'Delivery included':'Free delivery on orders of '+money(FREE_DELIVERY)+'+, else '+money(DELIVERY_FEE))+(ORDERS_OPEN?' · Cash on delivery':'')+'</p>'
-      +(!ORDERS_OPEN?'<div class="appbox"><p>Orders for this item open soon. Ask us on WhatsApp and we will tell you when you can order.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, please tell me when I can order '+p.name+'.')+'">Ask on WhatsApp</a></div>'
+      +(!ORDERS_OPEN?'<div class="appbox"><p>This item is coming soon. Ask us on WhatsApp and we will tell you the day you can order it.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, please tell me when I can order '+p.name+'.')+'">Ask on WhatsApp</a></div>'
         :ok?'<div class="buy"><div class="qty"><button data-q="-1" aria-label="Less">−</button><span id="q">1</span><button data-q="1" aria-label="More">+</button></div>'
           +'<button class="btn ghost" id="add">Add to cart</button><button class="btn" id="now" data-primary>Buy now</button></div>'
           +(p.stock_count<=5?'<p class="few">Only '+p.stock_count+' left</p>':'')
@@ -573,6 +763,7 @@ function myOrdersPage(){
 
 /* ---------- router ---------- */
 async function route(){
+  if(HOME_CLEANUP){HOME_CLEANUP();HOME_CLEANUP=null;}
   const h=decodeURIComponent(location.hash.slice(1));
   window.scrollTo(0,0);
   document.getElementById('navlinks').classList.remove('open');
