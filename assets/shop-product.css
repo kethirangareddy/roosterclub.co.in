@@ -149,3 +149,11 @@
   .pdetail .buy .btn{min-width:0;width:100%}
   .shop .assure{grid-template-columns:1fr}
 }
+
+/* Plain chest-logo shirt (3 Dec): its photos are small flat 1000px product shots — show them whole, never enlarged or cropped. */
+img[src*="1MsUHVs1Nz9ukkYdD7Q61blpBGZzh1WPw"],img[src*="1l1JiaNK0zBVq_6HKbA4-NGpKExu5LZOS"],img[src*="1X1r6-F_uJccyYTqebI-Blc1OKVO_xaOn"]{
+  object-fit:contain!important;object-position:50% 50%!important;background:#EEF2F5;image-rendering:auto}
+.x-timg:has(img[src*="1MsUHVs1Nz9ukkYdD7Q61blpBGZzh1WPw"]),.pdetail .gmain:has(img[src*="1MsUHVs1Nz9ukkYdD7Q61blpBGZzh1WPw"]),
+.pdetail .gmain:has(img[src*="1l1JiaNK0zBVq_6HKbA4-NGpKExu5LZOS"]),.pdetail .gmain:has(img[src*="1X1r6-F_uJccyYTqebI-Blc1OKVO_xaOn"]){background:#EEF2F5!important}
+.pdetail .gmain:has(img[src*="1MsUHVs1Nz9ukkYdD7Q61blpBGZzh1WPw"]) img,.pdetail .gmain:has(img[src*="1l1JiaNK0zBVq_6HKbA4-NGpKExu5LZOS"]) img,.pdetail .gmain:has(img[src*="1X1r6-F_uJccyYTqebI-Blc1OKVO_xaOn"]) img{max-width:1000px;margin:auto}
+.pdetail .gmain.zoom:has(img[src*="1MsUHVs1Nz9ukkYdD7Q61blpBGZzh1WPw"]) img,.pdetail .gmain.zoom:has(img[src*="1l1JiaNK0zBVq_6HKbA4-NGpKExu5LZOS"]) img,.pdetail .gmain.zoom:has(img[src*="1X1r6-F_uJccyYTqebI-Blc1OKVO_xaOn"]) img{transform:scale(1.25)}
