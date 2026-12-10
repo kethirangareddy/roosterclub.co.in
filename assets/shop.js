@@ -121,6 +121,10 @@ async function loadProducts(){
   const now=Date.now(), pinned=p=>{const u=Date.parse((p.details||{}).pin_until||'');return u>now?1:0};
   PRODUCTS=(rows||[]).filter(p=>p.price>0).map(p=>p.category==='bsf'?Object.assign({},p,{category:'accessories',_cat:'bsf'}):p)
     .map((p,i)=>Object.assign(p,{_i:i})).sort((a,b)=>(pinned(b)-pinned(a))||((pinned(a)&&pinned(b))?a.price-b.price:a._i-b._i));
+  // 10 Dec 2026: products sharing details.pack_group show as ONE card; its page lets the buyer pick the pack.
+  const groups={};
+  PRODUCTS.forEach(p=>{const g=(p.details||{}).pack_group;if(g)(groups[g]=groups[g]||[]).push(p)});
+  Object.keys(groups).forEach(k=>{const arr=groups[k].sort((a,b)=>a.price-b.price);arr.forEach((p,i)=>{p._packs=arr;p._hide=i>0})});
   return PRODUCTS;
 }
 const byId=id=>(PRODUCTS||[]).find(p=>p.id===id);
@@ -183,6 +187,8 @@ const secOf=k=>SECTIONS.find(x=>x.key===k)||{title:'Shop',key:k};
 const teeCount=p=>((p.apparel||{}).types||[]).length;
 function rating(p){ return p.rating_count>0?'<p class="rate">'+Number(p.rating_avg).toFixed(1)+' out of 5 · '+p.rating_count+(p.rating_count===1?' review':' reviews')+'</p>':''; }
 
+const gName=p=>(p._packs&&det(p).group_name)||p.name;
+const each=p=>'₹'+(p.price/(det(p).pack_qty||1)).toLocaleString('en-IN',{maximumFractionDigits:2});
 function card(p){
   const d=det(p), b=BADGES[d.badge], tee=p.category==='apparel', im=pics(p);
   const tag=tee?'':waOrder(p)?'<span class="ptag ok">In stock · Order on WhatsApp</span>':(!ORDERS_OPEN?'<span class="ptag soft">Coming soon</span>':(!inStock(p)?'<span class="ptag grey">Out of stock</span>':(!canBuy(p)?'<span class="ptag soft">Coming soon</span>':'')));
@@ -190,10 +196,11 @@ function card(p){
     +'<div class="pimg'+(im[1]?' two':'')+(tee?' cover':'')+'">'+(im[0]?'<img src="'+esc(im[0])+'" alt="'+esc(p.name)+'" loading="lazy">':'')
     +(im[1]?'<img class="alt" src="'+esc(im[1])+'" alt="" loading="lazy">':'')
     +(b?'<span class="stamp">'+esc(b)+'</span>':'')+(tee?'<span class="stamp dark">Printed for you</span>':'')+'</div>'
-    +'<div class="pbody"><h3>'+esc(p.name)+'</h3>'
-    +((tee?(p.apparel||{}).benefit:d.subtitle)?'<p class="psub">'+esc(tee?p.apparel.benefit:d.subtitle)+'</p>':'')
+    +'<div class="pbody"><h3>'+esc(gName(p))+'</h3>'
+    +(p._packs?'<p class="psub">Packs of '+p._packs.map(x=>det(x).pack_qty).join(' · ')+' pieces</p>'
+      :(tee?(p.apparel||{}).benefit:d.subtitle)?'<p class="psub">'+esc(tee?p.apparel.benefit:d.subtitle)+'</p>':'')
     +(infoOf(p).length?'<ul class="pmore">'+infoOf(p).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
-    +priceBlock(p)+rating(p)
+    +(p._packs?'<div class="price"><b>From '+each(p._packs[p._packs.length-1])+' each</b></div>':priceBlock(p))+rating(p)
     +(!tee&&canBuy(p)&&inStock(p)&&p.stock_count<=5?'<p class="few">Only '+p.stock_count+' left</p>':'')
     +tag+'</div></a>';
 }
@@ -242,7 +249,7 @@ function trustRow(p){
 }
 
 function related(p){
-  const r=(PRODUCTS||[]).filter(x=>x.category===p.category&&x.id!==p.id).slice(0,4);
+  const r=(PRODUCTS||[]).filter(x=>x.category===p.category&&x.id!==p.id&&!x._hide&&!(p._packs&&p._packs.indexOf(x)>=0)).slice(0,4);
   return r.length?'<section class="more"><div class="shead row"><h2>You may also like</h2><a href="#sec-'+esc(p.category)+'">See all</a></div><div class="pgrid">'+r.map(card).join('')+'</div></section>':'';
 }
 
@@ -316,15 +323,15 @@ function listPage(){
       +dotsOf(cols)+'<em>See these designs <span>→</span></em></button>'};
 
   /* --- category tiles with what's inside --- */
-  const others=SECTIONS.filter(s=>s.key!=='apparel'&&(PRODUCTS.some(p=>p.category===s.key)||comingOf(s.key).length));
-  const tile=(sec,i)=>{const items=PRODUCTS.filter(p=>p.category===sec.key),soon=comingOf(sec.key),n=items.length+soon.length;
+  const others=SECTIONS.filter(s=>s.key!=='apparel'&&(PRODUCTS.some(p=>p.category===s.key&&!p._hide)||comingOf(s.key).length));
+  const tile=(sec,i)=>{const items=PRODUCTS.filter(p=>p.category===sec.key&&!p._hide),soon=comingOf(sec.key),n=items.length+soon.length;
     const img=(items[0]&&pics(items[0])[0])||(soon[0]&&soon[0].img)||'';
     const names=items.map(p=>p.name).concat(soon.map(c=>c.name)).slice(0,4);
     return '<a class="x-tile t'+i+'" data-rv style="--d:'+i*80+'ms" href="#sec-'+sec.key+'" data-jump="sec-'+sec.key+'"><div class="x-tile-img">'+(img?'<img referrerpolicy="no-referrer" src="'+esc(img)+'" alt="" loading="lazy">':'')+'</div>'
       +'<div class="x-tile-txt"><h3>'+esc(sec.title)+'</h3><p>'+esc(sec.sub)+'</p>'
       +'<ul class="x-tile-list">'+names.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
       +'<em>'+n+(n===1?' product':' products')+' <span>→</span></em></div></a>'};
-  const secs=others.map(sec=>{const items=PRODUCTS.filter(p=>p.category===sec.key),soon=comingOf(sec.key);
+  const secs=others.map(sec=>{const items=PRODUCTS.filter(p=>p.category===sec.key&&!p._hide),soon=comingOf(sec.key);
     return '<section class="x-sec" id="sec-'+sec.key+'"><div class="wrap"><div class="x-head"><h2 data-rv>'+esc(sec.title)+'</h2><p class="x-sub" data-rv>'+esc(sec.sub)+(ORDERS_OPEN?'':' <b class="x-soon">Coming soon</b>')+'</p></div>'
       +'<div class="pgrid">'+items.map(card).join('')+soon.map(soonCard).join('')+'</div></div></section>'}).join('');
 
@@ -555,9 +562,10 @@ function productPage(id){
       +(imgs.length>1?'<div class="gthumbs">'+imgs.map((u,i)=>'<button class="gthumb'+(i?'':' on')+'" data-src="'+esc(u)+'"><img src="'+esc(u)+'" alt=""></button>').join('')+'</div>':'')
     +'</div><div class="pinfo">'
       +(BADGES[d.badge]?'<span class="stamp static">'+esc(BADGES[d.badge])+'</span>':'')
-      +'<h1>'+esc(p.name)+'</h1>'+(p.name_te?'<p class="te">'+esc(p.name_te)+'</p>':'')
-      +(d.subtitle?'<p class="psub">'+esc(d.subtitle)+'</p>':'')
-      +priceBlock(p,true)+rating(p)
+      +'<h1>'+esc(gName(p))+'</h1>'+((p._packs?d.group_name_te:p.name_te)?'<p class="te">'+esc(p._packs?d.group_name_te:p.name_te)+'</p>':'')
+      +(p._packs?'<p class="psub">Choose your pack</p><div class="packs">'+p._packs.map(x=>'<a class="pack'+(x===p?' on':'')+'" href="#p/'+esc(x.id)+'"><b>'+det(x).pack_qty+' pcs</b><span>'+each(x)+' each</span><em>'+money(x.price)+'</em></a>').join('')+'</div>'
+        :(d.subtitle?'<p class="psub">'+esc(d.subtitle)+'</p>':''))
+      +priceBlock(p,true)+(p._packs?'<p class="psub">'+det(p).pack_qty+' pieces · '+each(p)+' each</p>':'')+rating(p)
       +'<p class="incl">'+(p.delivery_included?'Delivery included':'Free delivery on orders of '+money(FREE_DELIVERY)+'+, else '+money(DELIVERY_FEE))+(ORDERS_OPEN?' · Cash on delivery':'')+'</p>'
       +(waOrder(p)?'<div class="appbox"><p><b>In stock.</b> Order on WhatsApp and we will confirm the price with delivery and ship it to you.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, I want to order '+p.name+' ('+money(p.price)+').')+'">Order on WhatsApp</a></div>'
         :!ORDERS_OPEN?'<div class="appbox"><p>This item is coming soon. Ask us on WhatsApp and we will tell you the day you can order it.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, please tell me when I can order '+p.name+'.')+'">Ask on WhatsApp</a></div>'
