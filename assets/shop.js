@@ -197,7 +197,7 @@ function card(p){
     +(im[1]?'<img class="alt" src="'+esc(im[1])+'" alt="" loading="lazy">':'')
     +(b?'<span class="stamp">'+esc(b)+'</span>':'')+(tee?'<span class="stamp dark">Printed for you</span>':'')+'</div>'
     +'<div class="pbody"><h3>'+esc(gName(p))+'</h3>'
-    +(p._packs?'<p class="psub">Packs of '+p._packs.map(x=>det(x).pack_qty).join(' · ')+' pieces</p>'
+    +(p._packs?(d.tagline?'<p class="promise">'+esc(d.tagline)+'</p>':'')+'<p class="psub">Packs of '+p._packs.map(x=>det(x).pack_qty).join(' · ')+' pieces</p>'
       :(tee?(p.apparel||{}).benefit:d.subtitle)?'<p class="psub">'+esc(tee?p.apparel.benefit:d.subtitle)+'</p>':'')
     +(infoOf(p).length?'<ul class="pmore">'+infoOf(p).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
     +(p._packs?'<div class="price"><b>From '+each(p._packs[p._packs.length-1])+' each</b></div>':priceBlock(p))+rating(p)
@@ -563,6 +563,7 @@ function productPage(id){
     +'</div><div class="pinfo">'
       +(BADGES[d.badge]?'<span class="stamp static">'+esc(BADGES[d.badge])+'</span>':'')
       +'<h1>'+esc(gName(p))+'</h1>'+((p._packs?d.group_name_te:p.name_te)?'<p class="te">'+esc(p._packs?d.group_name_te:p.name_te)+'</p>':'')
+      +(d.tagline?'<p class="promise big">'+esc(d.tagline)+'</p>':'')
       +(p._packs?'<p class="psub">Choose your pack</p><div class="packs">'+p._packs.map(x=>'<a class="pack'+(x===p?' on':'')+'" href="#p/'+esc(x.id)+'"><b>'+det(x).pack_qty+' pcs</b><span>'+each(x)+' each</span><em>'+money(x.price)+'</em></a>').join('')+'</div>'
         :(d.subtitle?'<p class="psub">'+esc(d.subtitle)+'</p>':''))
       +priceBlock(p,true)+(p._packs?'<p class="psub">'+det(p).pack_qty+' pieces · '+each(p)+' each</p>':'')+rating(p)
