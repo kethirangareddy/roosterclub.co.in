@@ -27,6 +27,8 @@ const SECTIONS=[
 // To reopen, set ORDERS_OPEN=true here AND switch off the server lock (app_config shop_order_open).
 const ORDERS_OPEN=false;
 const canBuy=p=>ORDERS_OPEN&&p&&p.category!=='apparel';
+// 10 Dec 2026: details.order_whatsapp=true shows a product as in stock with an "Order on WhatsApp" button while orders are closed (azolla + BSF beds).
+const waOrder=p=>!ORDERS_OPEN&&p&&(p.details||{}).order_whatsapp===true&&p.status==='active'&&p.stock_count>0;
 
 /* Coming soon: products being made now (mockups / labels). Shown for looking only; no price, no cart.
    When one goes live in Command Center it shows from the database instead — then delete it here. */
@@ -71,12 +73,8 @@ const COMING=[
    benefits:['Whole dried black soldier fly larvae','Natural, high-protein feed birds love','Give a handful on top of the normal feed'],note:'A natural protein feed for country chicken and gamefowl.'},
   {slug:'bsf-grow-kit',cat:'accessories',name:'BSF Grow Kit',tag:'Kit',sub:'Grow your own larvae feed at home',size:'Kit',img:IMG+'bsf-bed-frame.jpg',
    benefits:['1 BSF grow tank (6 × 3 ft, 350 GSM, with frame)','2 BSF crates','2 sieves','1 mosquito net','5 egg collectors'],note:'Everything to start growing black soldier fly larvae for your birds. BSF eggs sold separately.'},
-  {slug:'bsf-grow-tank',cat:'accessories',name:'BSF Grow Bed',tag:'With pipes',sub:'Green HDPE · 6 × 3 × 1 ft · with PVC pipe frame',size:'1 bed',img:IMG+'bsf-bed-frame.jpg',
-   benefits:['Green HDPE bed, 6 × 3 × 1 ft','PVC pipe frame keeps the walls standing','Takes about 20 g of BSF eggs'],note:'Strong bed for growing larvae at home.'},
   {slug:'bsf-crate',cat:'accessories',name:'BSF Crate',tag:'Equipment',sub:'Stackable hatching crate',size:'1 crate',img:HF+'hf_20261014_134601_3603adf9-ff8b-46ef-a9f8-a5a20befa096.png',
    benefits:['Blue stackable crate for hatching BSF eggs','Takes about 10 g of eggs'],note:'Hatch BSF eggs before moving them to the tank.'},
-  {slug:'azolla-grow-tank',cat:'accessories',name:'Azolla Grow Bed',tag:'Green HDPE',sub:'450 GSM HDPE · 10 × 4 × 1 ft',size:'1 bed',img:IMG+'azolla-bed-info2.jpg',imgs:[IMG+'azolla-bed-info2.jpg',IMG+'azolla-bed.jpg?v=2'],
-   benefits:['Green 450 GSM HDPE bed, 10 × 4 × 1 ft','Grow azolla, a fresh green feed, at home','Cuts your feed bill','Birds eat it fresh every day'],note:'Grow a fresh azolla bed for your birds in one strong green HDPE bed.'}
 ];
 const comingOf=cat=>COMING.filter(c=>c.cat===cat);
 const bySlug=s=>COMING.find(c=>c.slug===s);
@@ -187,7 +185,7 @@ function rating(p){ return p.rating_count>0?'<p class="rate">'+Number(p.rating_a
 
 function card(p){
   const d=det(p), b=BADGES[d.badge], tee=p.category==='apparel', im=pics(p);
-  const tag=tee?'':(!ORDERS_OPEN?'<span class="ptag soft">Coming soon</span>':(!inStock(p)?'<span class="ptag grey">Out of stock</span>':(!canBuy(p)?'<span class="ptag soft">Coming soon</span>':'')));
+  const tag=tee?'':waOrder(p)?'<span class="ptag ok">In stock · Order on WhatsApp</span>':(!ORDERS_OPEN?'<span class="ptag soft">Coming soon</span>':(!inStock(p)?'<span class="ptag grey">Out of stock</span>':(!canBuy(p)?'<span class="ptag soft">Coming soon</span>':'')));
   return '<a class="pcard'+(inStock(p)||tee||!ORDERS_OPEN?'':' oos')+'" href="#p/'+esc(p.id)+'">'
     +'<div class="pimg'+(im[1]?' two':'')+(tee?' cover':'')+'">'+(im[0]?'<img src="'+esc(im[0])+'" alt="'+esc(p.name)+'" loading="lazy">':'')
     +(im[1]?'<img class="alt" src="'+esc(im[1])+'" alt="" loading="lazy">':'')
@@ -561,7 +559,8 @@ function productPage(id){
       +(d.subtitle?'<p class="psub">'+esc(d.subtitle)+'</p>':'')
       +priceBlock(p,true)+rating(p)
       +'<p class="incl">'+(p.delivery_included?'Delivery included':'Free delivery on orders of '+money(FREE_DELIVERY)+'+, else '+money(DELIVERY_FEE))+(ORDERS_OPEN?' · Cash on delivery':'')+'</p>'
-      +(!ORDERS_OPEN?'<div class="appbox"><p>This item is coming soon. Ask us on WhatsApp and we will tell you the day you can order it.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, please tell me when I can order '+p.name+'.')+'">Ask on WhatsApp</a></div>'
+      +(waOrder(p)?'<div class="appbox"><p><b>In stock.</b> Order on WhatsApp and we will confirm the price with delivery and ship it to you.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, I want to order '+p.name+' ('+money(p.price)+').')+'">Order on WhatsApp</a></div>'
+        :!ORDERS_OPEN?'<div class="appbox"><p>This item is coming soon. Ask us on WhatsApp and we will tell you the day you can order it.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, please tell me when I can order '+p.name+'.')+'">Ask on WhatsApp</a></div>'
         :ok?'<div class="buy"><div class="qty"><button data-q="-1" aria-label="Less">−</button><span id="q">1</span><button data-q="1" aria-label="More">+</button></div>'
           +'<button class="btn ghost" id="add">Add to cart</button><button class="btn" id="now" data-primary>Buy now</button></div>'
           +(p.stock_count<=5?'<p class="few">Only '+p.stock_count+' left</p>':'')

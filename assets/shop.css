@@ -264,6 +264,7 @@
 .ptag{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;color:var(--muted)}
 .ptag.soft{color:var(--amber-dark)}
 .ptag.grey{color:#6f6455}
+.ptag.ok{color:#2f7d32}
 
 /* story (show the real people) */
 .story{margin-top:64px;background:var(--ink);color:#f3e6d2;border-radius:28px;padding:56px clamp(22px,6vw,72px)}
