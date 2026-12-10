@@ -114,10 +114,15 @@ const rpc=(fn,args)=>api('rpc/'+fn,{method:'POST',body:JSON.stringify(args)});
 let PRODUCTS=null;
 async function loadProducts(){
   if(PRODUCTS) return PRODUCTS;
-  const rows=await api('shop_products?category=in.('+SECTIONS.map(s=>s.key).join(',')+')&status=in.(active,out_of_stock)&removed_at=is.null'
+  const rows=await api('shop_products?category=in.('+SECTIONS.map(s=>s.key).concat('bsf').join(',')+')&status=in.(active,out_of_stock)&removed_at=is.null'
     +'&select=id,category,name,name_te,unit,price,mrp,stock_count,status,images,image_url,description,details,apparel,delivery_included,rating_avg,rating_count'
     +'&order=price.desc');
-  PRODUCTS=(rows||[]).filter(p=>p.price>0);
+  // 10 Dec 2026: BSF products show inside Accessories. A product with details.pin_until (a date) sits first
+  // in its section until that date passes (BSF shipping container: top until 24 Dec 2026). The server only ever
+  // reads the real category, so this is display only.
+  const now=Date.now(), pinned=p=>{const u=Date.parse((p.details||{}).pin_until||'');return u>now?1:0};
+  PRODUCTS=(rows||[]).filter(p=>p.price>0).map(p=>p.category==='bsf'?Object.assign({},p,{category:'accessories',_cat:'bsf'}):p)
+    .map((p,i)=>Object.assign(p,{_i:i})).sort((a,b)=>(pinned(b)-pinned(a))||((pinned(a)&&pinned(b))?a.price-b.price:a._i-b._i));
   return PRODUCTS;
 }
 const byId=id=>(PRODUCTS||[]).find(p=>p.id===id);
