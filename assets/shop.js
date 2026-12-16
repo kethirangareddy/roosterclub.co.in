@@ -28,7 +28,8 @@ const SECTIONS=[
 const ORDERS_OPEN=false;
 const canBuy=p=>ORDERS_OPEN&&p&&p.category!=='apparel';
 // 10 Dec 2026: details.order_whatsapp=true shows a product as in stock with an "Order on WhatsApp" button while orders are closed (azolla + BSF beds).
-const waOrder=p=>!ORDERS_OPEN&&p&&(p.details||{}).order_whatsapp===true&&p.status==='active'&&p.stock_count>0;
+// 16 Dec 2026: details.whatsapp_only=true is ALWAYS ordered on WhatsApp, even when orders open (rooster ropes).
+const waOrder=p=>!!p&&((p.details||{}).whatsapp_only===true||(!ORDERS_OPEN&&(p.details||{}).order_whatsapp===true))&&p.status==='active'&&p.stock_count>0;
 
 /* Coming soon: products being made now (mockups / labels). Shown for looking only; no price, no cart.
    When one goes live in Command Center it shows from the database instead — then delete it here. */
