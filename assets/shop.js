@@ -28,8 +28,9 @@ const SECTIONS=[
 const ORDERS_OPEN=false;
 const canBuy=p=>ORDERS_OPEN&&p&&p.category!=='apparel';
 // 10 Dec 2026: details.order_whatsapp=true shows a product as in stock with an "Order on WhatsApp" button while orders are closed (azolla + BSF beds).
-// 16 Dec 2026: details.whatsapp_only=true is ALWAYS ordered on WhatsApp, even when orders open (rooster ropes).
-const waOrder=p=>!!p&&((p.details||{}).whatsapp_only===true||(!ORDERS_OPEN&&(p.details||{}).order_whatsapp===true))&&p.status==='active'&&p.stock_count>0;
+const waOrder=p=>!ORDERS_OPEN&&p&&(p.details||{}).order_whatsapp===true&&p.status==='active'&&p.stock_count>0;
+// 16 Dec 2026: details.pay_online=true (rooster ropes) can be bought now, paid online only (CCAvenue), no cash on delivery.
+const payOnline=p=>!!p&&(p.details||{}).pay_online===true&&p.status==='active'&&p.stock_count>0;
 
 /* Coming soon: products being made now (mockups / labels). Shown for looking only; no price, no cart.
    When one goes live in Command Center it shows from the database instead — then delete it here. */
@@ -192,8 +193,8 @@ const gName=p=>(p._packs&&det(p).group_name)||p.name;
 const each=p=>'₹'+(p.price/(det(p).pack_qty||1)).toLocaleString('en-IN',{maximumFractionDigits:2});
 function card(p){
   const d=det(p), b=BADGES[d.badge], tee=p.category==='apparel', im=pics(p);
-  const tag=tee?'':waOrder(p)?'<span class="ptag ok">In stock · Order on WhatsApp</span>':(!ORDERS_OPEN?'<span class="ptag soft">Coming soon</span>':(!inStock(p)?'<span class="ptag grey">Out of stock</span>':(!canBuy(p)?'<span class="ptag soft">Coming soon</span>':'')));
-  return '<a class="pcard'+(inStock(p)||tee||!ORDERS_OPEN?'':' oos')+'" href="#p/'+esc(p.id)+'">'
+  const tag=tee?'':payOnline(p)?'<span class="ptag ok">In stock · Pay online</span>':waOrder(p)?'<span class="ptag ok">In stock · Order on WhatsApp</span>':(!ORDERS_OPEN?'<span class="ptag soft">Coming soon</span>':(!inStock(p)?'<span class="ptag grey">Out of stock</span>':(!canBuy(p)?'<span class="ptag soft">Coming soon</span>':'')));
+  return '<a class="pcard'+(inStock(p)||tee||!ORDERS_OPEN||payOnline(p)?'':' oos')+'" href="#p/'+esc(p.id)+'">'
     +'<div class="pimg'+(im[1]?' two':'')+(tee?' cover':'')+'">'+(im[0]?'<img src="'+esc(im[0])+'" alt="'+esc(p.name)+'" loading="lazy">':'')
     +(im[1]?'<img class="alt" src="'+esc(im[1])+'" alt="" loading="lazy">':'')
     +(b?'<span class="stamp">'+esc(b)+'</span>':'')+(tee?'<span class="stamp dark">Printed for you</span>':'')+'</div>'
@@ -569,7 +570,12 @@ function productPage(id){
         :(d.subtitle?'<p class="psub">'+esc(d.subtitle)+'</p>':''))
       +priceBlock(p,true)+(p._packs?'<p class="psub">'+det(p).pack_qty+' pieces · '+each(p)+' each</p>':'')+rating(p)
       +'<p class="incl">'+(p.delivery_included?'Delivery included':'Free delivery on orders of '+money(FREE_DELIVERY)+'+, else '+money(DELIVERY_FEE))+(ORDERS_OPEN?' · Cash on delivery':'')+'</p>'
-      +(waOrder(p)?'<div class="appbox"><p><b>In stock.</b> Order on WhatsApp and we will confirm the price with delivery and ship it to you.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, I want to order '+p.name+' ('+money(p.price)+').')+'">Order on WhatsApp</a></div>'
+      +(payOnline(p)?'<h2>Colour: <span class="muted" id="colname">pick one</span></h2><div class="chips" id="colours"><span class="muted">Loading colours…</span></div>'
+          +'<div class="buy"><div class="qty"><button data-q="-1" aria-label="Less">−</button><span id="q">1</span><button data-q="1" aria-label="More">+</button></div>'
+          +'<button class="btn" id="pobuy" data-primary disabled>Pick a colour</button></div>'
+          +'<p class="fine">Paid online (UPI, card or net banking) by CCAvenue. No cash on delivery.</p>'
+          +(p.stock_count<=5?'<p class="few">Only '+p.stock_count+' left</p>':'')
+        :waOrder(p)?'<div class="appbox"><p><b>In stock.</b> Order on WhatsApp and we will confirm the price with delivery and ship it to you.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, I want to order '+p.name+' ('+money(p.price)+').')+'">Order on WhatsApp</a></div>'
         :!ORDERS_OPEN?'<div class="appbox"><p>This item is coming soon. Ask us on WhatsApp and we will tell you the day you can order it.</p><a class="btn" data-primary href="https://wa.me/'+WA+'?text='+encodeURIComponent('Hi, please tell me when I can order '+p.name+'.')+'">Ask on WhatsApp</a></div>'
         :ok?'<div class="buy"><div class="qty"><button data-q="-1" aria-label="Less">−</button><span id="q">1</span><button data-q="1" aria-label="More">+</button></div>'
           +'<button class="btn ghost" id="add">Add to cart</button><button class="btn" id="now" data-primary>Buy now</button></div>'
@@ -589,7 +595,25 @@ function productPage(id){
     +'</div></div>'+related(p)+'</div>';
   stickyBar(p.name,money(p.price));
   main.querySelectorAll('.gthumb').forEach(b=>b.onclick=()=>{document.getElementById('gmain').src=b.dataset.src;main.querySelectorAll('.gthumb').forEach(x=>x.classList.toggle('on',x===b));});
-  if(ok&&ORDERS_OPEN){
+  if(payOnline(p)){
+    // Colour = a row in shop_product_variants (each colour has its own stock).
+    let q=1, col=null, vars=[]; const qEl=document.getElementById('q'), buy=document.getElementById('pobuy'), box=document.getElementById('colours');
+    const lim=()=>Math.min(MAX_QTY,col?col.stock_count:max);
+    const paintCols=()=>{
+      box.innerHTML=vars.length?vars.map((v,i)=>'<button class="chip'+(col===v?' on':'')+'" data-v="'+i+'"'+(v.stock_count>0?'':' disabled')+'>'+esc(v.colour)+' <small>'+(v.stock_count>0?v.stock_count+' left':'sold out')+'</small></button>').join(''):'<span class="muted">No colours in stock right now.</span>';
+      box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{col=vars[+b.dataset.v];q=Math.min(q,lim());qEl.textContent=q;paintCols();});
+      document.getElementById('colname').textContent=col?col.colour:'pick one';
+      buy.disabled=!col; buy.textContent=col?'Buy now · '+money(p.price*q):'Pick a colour';
+    };
+    api('shop_product_variants?product_id=eq.'+encodeURIComponent(p.id)+'&active=is.true&tee_type=eq.&select=id,colour,stock_count,sort&order=sort.asc')
+      .then(r=>{vars=r||[];paintCols();}).catch(()=>{box.innerHTML='<span class="muted">Could not load colours. Please refresh.</span>';});
+    main.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{q=Math.max(1,Math.min(lim(),q+Number(b.dataset.q)));qEl.textContent=q;if(col)buy.textContent='Buy now · '+money(p.price*q);});
+    buy.onclick=()=>{
+      if(!col) return;
+      try{sessionStorage.setItem(TEE_KEY,JSON.stringify({id:p.id,variant_id:col.id,qty:q,price:p.price,name:p.name+' · '+col.colour,img:imgs[0],direct:true,incl:!!p.delivery_included}))}catch(e){}
+      location.hash='checkout/tee';
+    };
+  } else if(ok&&ORDERS_OPEN){
     let q=1; const qEl=document.getElementById('q');
     main.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{q=Math.max(1,Math.min(max,q+Number(b.dataset.q)));qEl.textContent=q;});
     document.getElementById('add').onclick=()=>{addToCart(p.id,q);toast('Added to cart');paintCartCount();};
@@ -627,14 +651,15 @@ async function checkoutPage(teeMode){
   document.title='Checkout — Rooster Club Shop';
   if(!teeMode) ONLINE=null;
   if(ONLINE===null){ try{ONLINE=!!((await rpc('web_shop_pay_options',{}))||{}).online}catch(e){ONLINE=false} }
-  let lines;
+  let lines, direct=false;
   if(teeMode){
     let tee=null; try{tee=JSON.parse(sessionStorage.getItem(TEE_KEY))}catch(e){}
-    if(!tee||!tee.variant_id){ location.hash=''; return; }
-    lines=[{l:{id:tee.id,qty:tee.qty,variant_id:tee.variant_id},p:{name:tee.name,price:tee.price,delivery_included:true}}];
+    if(!tee||(!tee.variant_id&&!tee.direct)){ location.hash=''; return; }
+    direct=!!tee.direct;
+    lines=[{l:Object.assign({id:tee.id,qty:tee.qty},tee.variant_id?{variant_id:tee.variant_id}:{}),p:{name:tee.name,price:tee.price,delivery_included:tee.direct?tee.incl:true}}];
     let T2=false; try{T2=!!((await rpc('web_shop_pay_options',{}))||{}).tees}catch(e){}
     if(T2) ONLINE=true; else ONLINE=null;
-    if(!T2){ main.innerHTML='<div class="wrap narrow"><div class="box center"><h1>Online payment opens soon</h1><p class="muted">T-shirts are paid online only.</p><a class="btn" href="#p/'+esc(tee.id)+'">Back</a></div></div>'; return; }
+    if(!T2){ main.innerHTML='<div class="wrap narrow"><div class="box center"><h1>Online payment opens soon</h1><p class="muted">'+(direct?'This item is':'T-shirts are')+' paid online only.</p><a class="btn" href="#p/'+esc(tee.id)+'">Back</a></div></div>'; return; }
   } else {
     lines=cartLines().filter(({p})=>inStock(p));
     if(!lines.length){ location.hash='cart'; return; }
@@ -654,7 +679,7 @@ async function checkoutPage(teeMode){
     +'<h2>Your order</h2>'
     +lines.map(({l,p})=>'<div class="oline"><span>'+esc(p.name)+' × '+l.qty+'</span><span>'+money(p.price*l.qty)+'</span></div>').join('')
     +sumBlock(t,'Total')
-    +(teeMode?'<p class="pay-note"><b>Pay online now.</b> UPI, debit/credit card or net banking — secure payment by CCAvenue. Printed T-shirts are not sent cash on delivery.</p>'
+    +(teeMode?'<p class="pay-note"><b>Pay online now.</b> UPI, debit/credit card or net banking — secure payment by CCAvenue. '+(direct?'No cash on delivery for this item.':'Printed T-shirts are not sent cash on delivery.')+'</p>'
      :ONLINE?'<h2>Payment</h2><div class="paychoice">'
       +'<label class="pc"><input type="radio" name="pay" value="online" checked><span><b>Pay online now</b><small>UPI, debit/credit card or net banking — secure payment by CCAvenue</small></span></label>'
       +'<label class="pc"><input type="radio" name="pay" value="cod"><span><b>Cash on delivery</b><small>Pay the delivery person when the parcel arrives</small></span></label></div>'
