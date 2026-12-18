@@ -114,14 +114,22 @@ const rpc=(fn,args)=>api('rpc/'+fn,{method:'POST',body:JSON.stringify(args)});
 let PRODUCTS=null;
 async function loadProducts(){
   if(PRODUCTS) return PRODUCTS;
-  const rows=await api('shop_products?category=in.('+SECTIONS.map(s=>s.key).concat('bsf').join(',')+')&status=in.(active,out_of_stock)&removed_at=is.null'
+  let rows=await api('shop_products?category=in.('+SECTIONS.map(s=>s.key).concat('bsf').join(',')+')&status=in.(active,out_of_stock,draft)&removed_at=is.null'
     +'&select=id,category,name,name_te,unit,price,mrp,stock_count,status,images,image_url,description,details,apparel,delivery_included,rating_avg,rating_count'
     +'&order=price.desc');
   // 10 Dec 2026: BSF products show inside Accessories. A product with details.pin_until (a date) sits first
   // in its section until that date passes (BSF shipping container: top until 24 Dec 2026). The server only ever
   // reads the real category, so this is display only.
   const now=Date.now(), pinned=p=>{const u=Date.parse((p.details||{}).pin_until||'');return u>now?1:0};
-  PRODUCTS=(rows||[]).filter(p=>p.price>0).map(p=>p.category==='bsf'?Object.assign({},p,{category:'accessories',_cat:'bsf'}):p)
+  // 18 Dec 2026 (Ranga): "coming soon" products from Command Center (drafts with details.coming_soon) now show
+  // too — before, the laddus and BSF Eggs never appeared. A draft that is also in the COMING list above is
+  // skipped (that entry has the fuller details); a live product hides its COMING twin (Daily Prime showed twice).
+  const nm=x=>String(x||'').trim().toLowerCase();
+  const comingNames=COMING.map(c=>nm(c.name));
+  rows=(rows||[]).filter(p=>p.status==='draft'?(det(p).coming_soon===true&&comingNames.indexOf(nm(p.name))<0):p.price>0);
+  const liveNames=rows.filter(p=>p.status!=='draft').map(p=>nm(p.name));
+  for(let i=COMING.length-1;i>=0;i--) if(liveNames.indexOf(nm(COMING[i].name))>=0) COMING.splice(i,1);
+  PRODUCTS=rows.map(p=>p.category==='bsf'?Object.assign({},p,{category:'accessories',_cat:'bsf'}):p)
     .map((p,i)=>Object.assign(p,{_i:i})).sort((a,b)=>(pinned(b)-pinned(a))||((pinned(a)&&pinned(b))?a.price-b.price:a._i-b._i));
   // 10 Dec 2026: products sharing details.pack_group show as ONE card; its page lets the buyer pick the pack.
   const groups={};
@@ -179,6 +187,7 @@ function toast(t){const el=document.createElement('div');el.className='shop-toas
 
 /* ---------- pages ---------- */
 function priceBlock(p,big){
+  if(p.status==='draft'&&!(p.price>0)) return '';
   if(p.category==='apparel') return '<div class="price'+(big?' big':'')+'"><b>From '+money(teeFrom(p))+'</b></div>';
   const o=off(p);
   return '<div class="price'+(big?' big':'')+'"><b>'+money(p.price)+'</b>'
@@ -186,6 +195,11 @@ function priceBlock(p,big){
 }
 
 const secOf=k=>SECTIONS.find(x=>x.key===k)||{title:'Shop',key:k};
+/* 18 Dec 2026 (Ranga): each category has its own page, with a short link to share in ads and WhatsApp:
+   roosterclub.co.in/shop/#tshirts, #accessories, #supplements, #laddus, #feed. The front page lists them all. */
+const PAGES=[['tshirts','apparel','T-shirts'],['accessories','accessories','Accessories'],['supplements','feed_supplement','Feed Supplements'],['laddus','laddus','Nutri Laddus'],['feed','feed','Feed']];
+const slugOf=cat=>{const r=PAGES.find(x=>x[1]===cat);return r?r[0]:''};
+const catOfSlug=sl=>{const r=PAGES.find(x=>x[0]===sl);return r?r[1]:''};
 const teeCount=p=>((p.apparel||{}).types||[]).length;
 function rating(p){ return p.rating_count>0?'<p class="rate">'+Number(p.rating_avg).toFixed(1)+' out of 5 · '+p.rating_count+(p.rating_count===1?' review':' reviews')+'</p>':''; }
 
@@ -238,7 +252,7 @@ function soonPage(slug){
 
 function crumbs(cat,name){
   const sec=secOf(cat);
-  return '<nav class="crumbs"><a href="#">Shop</a><span>/</span><a href="#sec-'+esc(sec.key)+'">'+esc(sec.title)+'</a><span>/</span><b>'+esc(name)+'</b></nav>';
+  return '<nav class="crumbs"><a href="#">Shop</a><span>/</span><a href="#'+esc(slugOf(sec.key)||'')+'">'+esc(sec.title)+'</a><span>/</span><b>'+esc(name)+'</b></nav>';
 }
 
 function trustRow(p){
@@ -252,7 +266,7 @@ function trustRow(p){
 
 function related(p){
   const r=(PRODUCTS||[]).filter(x=>x.category===p.category&&x.id!==p.id&&!x._hide&&!(p._packs&&p._packs.indexOf(x)>=0)).slice(0,4);
-  return r.length?'<section class="more"><div class="shead row"><h2>You may also like</h2><a href="#sec-'+esc(p.category)+'">See all</a></div><div class="pgrid">'+r.map(card).join('')+'</div></section>':'';
+  return r.length?'<section class="more"><div class="shead row"><h2>You may also like</h2><a href="#'+esc(slugOf(p.category))+'">See all</a></div><div class="pgrid">'+r.map(card).join('')+'</div></section>':'';
 }
 
 /* Phone only: a bar that stays at the bottom with the price and the main button. */
@@ -294,10 +308,12 @@ function introCurtain(){
   setTimeout(()=>{el.remove();document.documentElement.style.removeProperty('--intro');},4000);
 }
 
-function listPage(){
-  document.title='Rooster Club Shop — Poultry Accessories, Supplements, Laddus & Apparel';
+function listPage(view){
+  view=view||'home';
+  const vSec=view==='home'||view==='apparel'?null:secOf(view);
+  document.title=view==='home'?'Rooster Club Shop — Poultry Accessories, Supplements, Laddus & Apparel':(view==='apparel'?'T-shirts':vSec.title)+' — Rooster Club Shop';
   if(HOME_CLEANUP){HOME_CLEANUP();HOME_CLEANUP=null;}
-  introCurtain();
+  if(view==='apparel') introCurtain();
   // plain chest-logo shirts go to the end of the line-up (3 Dec, Ranga)
   const isPlain=p=>/^small chest logo$/i.test(((p.apparel||{}).print||'').trim());
   const tees=PRODUCTS.filter(p=>p.category==='apparel').sort((a,b)=>isPlain(a)-isPlain(b));
@@ -329,12 +345,12 @@ function listPage(){
   const tile=(sec,i)=>{const items=PRODUCTS.filter(p=>p.category===sec.key&&!p._hide),soon=comingOf(sec.key),n=items.length+soon.length;
     const img=(items[0]&&pics(items[0])[0])||(soon[0]&&soon[0].img)||'';
     const names=items.map(p=>p.name).concat(soon.map(c=>c.name)).slice(0,4);
-    return '<a class="x-tile t'+i+'" data-rv style="--d:'+i*80+'ms" href="#sec-'+sec.key+'" data-jump="sec-'+sec.key+'"><div class="x-tile-img">'+(img?'<img referrerpolicy="no-referrer" src="'+esc(img)+'" alt="" loading="lazy">':'')+'</div>'
+    return '<a class="x-tile t'+i+'" data-rv style="--d:'+i*80+'ms" href="#'+slugOf(sec.key)+'"><div class="x-tile-img">'+(img?'<img referrerpolicy="no-referrer" src="'+esc(img)+'" alt="" loading="lazy">':'')+'</div>'
       +'<div class="x-tile-txt"><h3>'+esc(sec.title)+'</h3><p>'+esc(sec.sub)+'</p>'
       +'<ul class="x-tile-list">'+names.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
       +'<em>'+n+(n===1?' product':' products')+' <span>→</span></em></div></a>'};
-  const secs=others.map(sec=>{const items=PRODUCTS.filter(p=>p.category===sec.key&&!p._hide),soon=comingOf(sec.key);
-    return '<section class="x-sec" id="sec-'+sec.key+'"><div class="wrap"><div class="x-head"><h2 data-rv>'+esc(sec.title)+'</h2><p class="x-sub" data-rv>'+esc(sec.sub)+(ORDERS_OPEN?'':' <b class="x-soon">Coming soon</b>')+'</p></div>'
+  const secs=others.filter(sec=>sec.key===view).map(sec=>{const items=PRODUCTS.filter(p=>p.category===sec.key&&!p._hide),soon=comingOf(sec.key);
+    return '<section class="x-sec x-page" id="sec-'+sec.key+'"><div class="wrap"><nav class="crumbs"><a href="#">Shop</a><span>/</span><b>'+esc(sec.title)+'</b></nav><div class="x-head"><h1 class="x-h1" data-rv>'+esc(sec.title)+'</h1><p class="x-sub" data-rv>'+esc(sec.sub)+(ORDERS_OPEN?'':' <b class="x-soon">Coming soon</b>')+'</p></div>'
       +'<div class="pgrid">'+items.map(card).join('')+soon.map(soonCard).join('')+'</div></div></section>'}).join('');
 
   /* --- grow-your-own-feed spotlight (real kit contents) --- */
@@ -359,12 +375,45 @@ function listPage(){
   const mq='<span>'+marq.join('</span><span>')+'</span>';
   const story='Rooster Club started as an app where country-chicken and Aseel keepers buy and sell birds. This shop sells the things our members kept asking for — chosen by a team with a background in animal nutrition and feed.';
 
+  const SEC_DELIVER=''    +'<section class="x-deliver" id="x-deliver"><div class="wrap"><div class="x-head"><h2 data-rv>From Hyderabad <i>to your door.</i></h2><p class="x-sub" data-rv>No account needed. Here is exactly what happens after you order.</p></div>'
+      +'<ol class="x-line" data-rv>'
+        +'<li><b>You order</b><span>Pick your item'+(tees.length?', style, colour and size':'')+' and pay '+(ORDERS_OPEN?'online or cash on delivery':'online by UPI, card or net banking')+'.</span></li>'
+        +'<li><b>We make it ready</b><span>T-shirts are printed just for you. Other items are packed in Hyderabad.</span></li>'
+        +'<li><b>It ships</b><span>You get a tracking link on your order page the moment it leaves.</span></li>'
+        +'<li><b>It arrives</b><span>Most orders in 4–8 days. T-shirts in 5–7 days, delivery included.</span></li>'
+      +'</ol>'
+      +'<div class="x-facts2">'
+        +'<div data-rv style="--d:0ms"><small>Pay</small><b>UPI · card · net banking</b><span>Secure payment through CCAvenue</span></div>'
+        +'<div data-rv style="--d:80ms"><small>Delivery</small><b>All over India</b><span>'+(ORDERS_OPEN?'Free over '+money(FREE_DELIVERY)+', else '+money(DELIVERY_FEE):'Included on every T-shirt')+'</span></div>'
+        +'<div data-rv style="--d:160ms"><small>Track</small><b>Live order page</b><span>Open it any time from "My orders"</span></div>'
+        +'<div data-rv style="--d:240ms"><small>Help</small><b>95153 69756</b><span><a href="https://wa.me/'+WA+'">A real person on WhatsApp</a></span></div>'
+      +'</div></div></section>';
+  const SEC_HELP=''    +'<section class="x-sec" id="x-help"><div class="wrap x-faq"><div class="x-head"><div><h2 data-rv>Good to know</h2><p class="x-sub">Still unsure? <a href="https://wa.me/'+WA+'">Ask us on WhatsApp</a>.</p></div></div>'
+      +'<div>'+faq.map((f,i)=>'<details class="faq" data-rv style="--d:'+i*50+'ms"><summary>'+esc(f[0])+'</summary><div class="faq-a"><p>'+f[1]+'</p></div></details>').join('')+'</div></div></section>';
+  const SEC_APP=''    +'<section class="x-app"><div class="wrap x-app-in"><div><h2 data-rv>Buy and sell birds with keepers near you.</h2><p>Listings, chat, Rooster School and Breeder Pro — free on Android.</p></div><a class="x-btn light mag" href="'+PLAY+'">Get the app <span>→</span></a></div></section>';
+  const pageNav='<nav class="x-tabs x-pages" aria-label="Shop pages"><div class="x-tabs-in"><a href="#"'+(view==='home'?' class="on"':'')+'>All</a>'
+    +PAGES.filter(r=>r[1]==='apparel'?tees.length:others.some(s=>s.key===r[1])).map(r=>'<a href="#'+r[0]+'"'+(view===r[1]?' class="on"':'')+'>'+esc(r[2])+'</a>').join('')+'</div></nav>';
+  const teeTile=tees.length?'<a class="x-tile x-teetile t0" data-rv href="#tshirts"><div class="x-tile-img">'+(heroTees[0]?'<img referrerpolicy="no-referrer" src="'+esc(pics(heroTees[0])[0])+'" alt="" loading="lazy">':'')+'</div>'
+      +'<div class="x-tile-txt"><h3>Wear <i>the</i> Rooster</h3><p>Heavy cotton T-shirts printed with Aseel and rooster art — made for the people who keep them.</p>'
+      +'<ul class="x-tile-list">'+tees.slice(0,4).map(p=>'<li>'+esc(p.name)+'</li>').join('')+'</ul><em>'+tees.length+(tees.length===1?' design':' designs')+' <span>→</span></em></div></a>':'';
+  const deliverHelp=SEC_DELIVER+SEC_HELP;
+  const appBand=SEC_APP;
+  if(view!=='apparel'){
+    main.innerHTML='<div class="x-progress" aria-hidden="true"><i></i></div>'+pageNav
+      +(view==='home'
+        ?'<section class="x-sec" id="x-cats"><div class="wrap"><div class="x-head"><h1 class="x-h1" data-rv>Everything for your birds</h1><p class="x-sub" data-rv>Incubators, kits, feed, supplements and laddus — chosen for country chicken and Aseel keepers.</p></div>'
+          +'<div class="x-bento n'+(others.length+(teeTile?1:0))+'">'+teeTile+others.map((s,i)=>tile(s,i+(teeTile?1:0))).join('')+'</div></div></section>'+deliverHelp
+        :secs+(view==='accessories'?grow:''))
+      +appBand;
+    main.querySelectorAll('.x-sec .pgrid').forEach(g=>g.querySelectorAll('.pcard').forEach((c,i)=>{c.setAttribute('data-rv','');c.style.setProperty('--d',(i%4)*70+'ms');}));
+    wireHome(); return;
+  }
   main.innerHTML='<div class="x-progress" aria-hidden="true"><i></i></div>'
     +'<section class="x-hero"><div class="x-glow"></div><div class="x-spot"></div>'
       +'<h1 class="x-mega" aria-label="Wear the rooster"><span class="w1" aria-hidden="true">'+splitChars('Wear')+'</span><span class="w2" aria-hidden="true">the</span><span class="w3" aria-hidden="true">'+splitChars('Rooster')+'</span></h1>'
       +'<div class="wrap x-row">'
         +'<div class="x-copy"><p>Heavy cotton T-shirts printed with Aseel and rooster art — made for the people who keep them.</p>'
-          +'<div class="x-ctas">'+jump('sec-apparel','Shop the collection <span>→</span>','x-btn mag')+jump('x-cats','Everything else','x-btn ghost mag')+'</div>'
+          +'<div class="x-ctas">'+jump('sec-apparel','Shop the collection <span>→</span>','x-btn mag')+'<a class="x-btn ghost mag" href="#">Everything else</a>'+'</div>'
           +'<dl class="x-facts">'
             +'<div><dt><b data-count="'+tees.length+'">'+tees.length+'</b></dt><dd>designs</dd></div>'
             +'<div><dt><b data-count="'+fitKeys.length+'">'+fitKeys.length+'</b></dt><dd>fits</dd></div>'
@@ -374,7 +423,7 @@ function listPage(){
         +'<div class="x-stage"><div class="x-pics n'+heroTees.length+'">'+heroTees.map((p,i)=>'<a class="x-pic" style="--k:'+i+'" href="#p/'+esc(p.id)+'"><img referrerpolicy="no-referrer" src="'+esc(pics(p)[0])+'" alt="'+esc(p.name)+'"'+(i?'':' fetchpriority="high"')+'><span><b>'+esc(p.name)+'</b><em>'+money(teeFrom(p))+'</em></span></a>').join('')+'</div></div>'
       +'</div></section>'
     +'<div class="x-marquee" aria-hidden="true"><div class="x-track">'+mq+mq+mq+mq+'</div></div>'
-    +'<nav class="x-tabs" aria-label="Shop sections"><div class="x-tabs-in">'+(tees.length?'<a href="#sec-apparel" data-jump="sec-apparel">T-shirts</a><a href="#sec-fits" data-jump="sec-fits">Fits</a>':'')+others.map(s=>'<a href="#sec-'+s.key+'" data-jump="sec-'+s.key+'">'+esc(s.title)+'</a>').join('')+'<a href="#x-deliver" data-jump="x-deliver">Delivery</a><a href="#x-help" data-jump="x-help">Help</a></div></nav>'
+    +pageNav
     +(tees.length?'<section class="x-sec x-col" id="sec-apparel"><div class="wrap x-head"><div><h2 data-rv>Wear it with pride</h2>'
         +'<div class="x-filter" role="group" aria-label="Filter by fit"><button class="on" data-f="all">All <small>'+tees.length+'</small></button>'+fitKeys.map(k=>'<button data-f="'+k+'">'+FIT[k].name+' <small>'+tees.filter(p=>teeTypes(p).some(t=>t.key===k)).length+'</small></button>').join('')+'</div></div>'
         +'<div class="x-arrows"><button data-rail="-1" aria-label="Previous">←</button><button data-rail="1" aria-label="Next">→</button></div></div>'
@@ -387,26 +436,9 @@ function listPage(){
         +'<p class="x-read">'+splitWords(story)+'</p>'
         +'<ul><li data-rv style="--d:0ms"><b>Printed for you</b><span>Every shirt is printed when you order it</span></li><li data-rv style="--d:80ms"><b>Your fit</b><span>Pick style, colour and size</span></li><li data-rv style="--d:160ms"><b>Delivery included</b><span>No extra charge on T-shirts</span></li><li data-rv style="--d:240ms"><b>Real help</b><span>A real person on WhatsApp</span></li></ul>'
         +jump('sec-apparel','Find your shirt <span>→</span>','x-btn mag')+'</div></section>':'')
-    +(others.length?'<section class="x-sec" id="x-cats"><div class="wrap"><div class="x-head"><h2 data-rv>Everything for your birds</h2><p class="x-sub" data-rv>Incubators, kits, feed, supplements and laddus — chosen for country chicken and Aseel keepers.</p></div>'
+    +(false?'<section class="x-sec" id="x-cats"><div class="wrap"><div class="x-head"><h2 data-rv>Everything for your birds</h2><p class="x-sub" data-rv>Incubators, kits, feed, supplements and laddus — chosen for country chicken and Aseel keepers.</p></div>'
         +'<div class="x-bento n'+others.length+'">'+others.map(tile).join('')+'</div></div></section>':'')
-    +grow
-    +secs
-    +'<section class="x-deliver" id="x-deliver"><div class="wrap"><div class="x-head"><h2 data-rv>From Hyderabad <i>to your door.</i></h2><p class="x-sub" data-rv>No account needed. Here is exactly what happens after you order.</p></div>'
-      +'<ol class="x-line" data-rv>'
-        +'<li><b>You order</b><span>Pick your item'+(tees.length?', style, colour and size':'')+' and pay '+(ORDERS_OPEN?'online or cash on delivery':'online by UPI, card or net banking')+'.</span></li>'
-        +'<li><b>We make it ready</b><span>T-shirts are printed just for you. Other items are packed in Hyderabad.</span></li>'
-        +'<li><b>It ships</b><span>You get a tracking link on your order page the moment it leaves.</span></li>'
-        +'<li><b>It arrives</b><span>Most orders in 4–8 days. T-shirts in 5–7 days, delivery included.</span></li>'
-      +'</ol>'
-      +'<div class="x-facts2">'
-        +'<div data-rv style="--d:0ms"><small>Pay</small><b>UPI · card · net banking</b><span>Secure payment through CCAvenue</span></div>'
-        +'<div data-rv style="--d:80ms"><small>Delivery</small><b>All over India</b><span>'+(ORDERS_OPEN?'Free over '+money(FREE_DELIVERY)+', else '+money(DELIVERY_FEE):'Included on every T-shirt')+'</span></div>'
-        +'<div data-rv style="--d:160ms"><small>Track</small><b>Live order page</b><span>Open it any time from "My orders"</span></div>'
-        +'<div data-rv style="--d:240ms"><small>Help</small><b>95153 69756</b><span><a href="https://wa.me/'+WA+'">A real person on WhatsApp</a></span></div>'
-      +'</div></div></section>'
-    +'<section class="x-sec" id="x-help"><div class="wrap x-faq"><div class="x-head"><div><h2 data-rv>Good to know</h2><p class="x-sub">Still unsure? <a href="https://wa.me/'+WA+'">Ask us on WhatsApp</a>.</p></div></div>'
-      +'<div>'+faq.map((f,i)=>'<details class="faq" data-rv style="--d:'+i*50+'ms"><summary>'+esc(f[0])+'</summary><div class="faq-a"><p>'+f[1]+'</p></div></details>').join('')+'</div></div></section>'
-    +'<section class="x-app"><div class="wrap x-app-in"><div><h2 data-rv>Buy and sell birds with keepers near you.</h2><p>Listings, chat, Rooster School and Breeder Pro — free on Android.</p></div><a class="x-btn light mag" href="'+PLAY+'">Get the app <span>→</span></a></div></section>';
+    +SEC_DELIVER+SEC_HELP+SEC_APP;
 
   // same entrance as the T-shirt cards for every product card on the home
   main.querySelectorAll('.x-sec .pgrid').forEach(g=>g.querySelectorAll('.pcard').forEach((c,i)=>{c.setAttribute('data-rv','');c.style.setProperty('--d',(i%4)*70+'ms');}));
@@ -432,6 +464,7 @@ function wireHome(){
   if(!RM) setTimeout(()=>main.querySelectorAll('.x-facts [data-count]').forEach(countUp),700+INTRO_MS); INTRO_MS=0;
 
   /* sticky tabs: light up the section on screen */
+  const onTab=main.querySelector('.x-pages a.on'); if(onTab){const box=onTab.parentNode; box.scrollLeft=Math.max(0,onTab.offsetLeft-20);}
   const tabs=[...main.querySelectorAll('.x-tabs a')];
   if(tabs.length&&'IntersectionObserver' in window){
     const io2=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return;
@@ -816,8 +849,10 @@ async function route(){
     else if(h==='cart') cartPage();
     else if(h==='checkout') checkoutPage(false);
     else if(h==='checkout/tee') checkoutPage(true);
-    else if((m=h.match(/^(sec-[a-z_]+|cats)$/))){ listPage(); const t=document.getElementById(m[1]); if(t) setTimeout(()=>t.scrollIntoView(),0); }
-    else listPage();
+    else if(catOfSlug(h)) listPage(catOfSlug(h));
+    // old in-page links (#sec-apparel, #sec-fits, #sec-feed …) still work: they open the matching page
+    else if((m=h.match(/^sec-([a-z_]+)$/))){ const c=m[1]==='fits'?'apparel':m[1]; listPage(secOf(c).title!=='Shop'?c:'home'); if(m[1]==='fits'){const t=document.getElementById('sec-fits'); if(t) setTimeout(()=>t.scrollIntoView(),0);} }
+    else listPage('home');
   }catch(e){
     main.innerHTML='<div class="wrap narrow"><div class="box center"><h1>The shop could not load</h1><p class="muted">Check your internet and try again.</p><button class="btn" onclick="location.reload()">Try again</button></div></div>';
   }
